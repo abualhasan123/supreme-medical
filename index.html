@@ -1,71 +1,172 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>وكيل نعناع | بصمة نعناع</title><style>
-*{box-sizing:border-box;font-family:system-ui,Tahoma}body{margin:0;background:radial-gradient(circle at 15% 10%,rgba(34,197,94,.55),transparent 35%),radial-gradient(circle at 85% 15%,rgba(212,175,55,.38),transparent 32%),linear-gradient(145deg,#020b06,#0b2e1c 48%,#102a43);background-attachment:fixed;color:#eafff1;min-height:100vh}
-.app{max-width:1180px;margin:auto;padding:16px 16px 92px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px;border:1px solid #2f7a4d;border-radius:24px;background:rgba(10,35,22,.86);backdrop-filter:blur(12px)}
-.logo{font-size:30px;font-weight:950}.logo span{color:#7CFC9B}.badge{border:1px solid #d4af37;color:#f2cf6b;border-radius:999px;padding:8px 14px;font-weight:800}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px;margin-top:14px}.card{background:rgba(255,255,255,.09);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid rgba(255,255,255,.24);border-radius:24px;padding:18px;box-shadow:0 14px 35px rgba(0,0,0,.25)}
-.hero{margin-top:14px;text-align:center;padding:28px}.hero h1{font-size:clamp(28px,5vw,52px);margin:8px}.muted{color:#a9cbb5}.gold{color:#f2cf6b}
-.voice{width:112px;height:112px;border-radius:50%;border:4px solid #d4af37;background:linear-gradient(145deg,#22c55e,#166534);color:#fff;font-size:46px;box-shadow:0 0 0 12px rgba(34,197,94,.14),0 18px 40px rgba(0,0,0,.35);cursor:pointer}
-input,textarea{width:100%;padding:16px;border-radius:16px;border:1px solid #2f7a4d;background:#06170e;color:#fff;font-size:17px;margin-top:14px}
-button.action{background:#16a34a;color:white;border:0;border-radius:14px;padding:12px 18px;font-weight:900;cursor:pointer;margin-top:10px}
-.tile{cursor:pointer;transition:.2s}.tile:hover{transform:translateY(-3px);border-color:#d4af37}.big{font-size:30px;font-weight:950}
-nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(760px,94vw);display:grid;grid-template-columns:repeat(5,1fr);background:rgba(6,25,15,.95);border:1px solid #2f7a4d;border-radius:22px;padding:12px;text-align:center;font-weight:850;backdrop-filter:blur(12px)}
-.page{display:none}.page.active{display:block}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #245c3a;padding:12px 0}.pill{background:#123d27;border-radius:999px;padding:5px 10px;color:#b7ffd0}
-</style><div class="app">
-<header><div class="logo">🌿 وكيل <span>نعناع</span><div class="muted" style="font-size:14px">بصمة نعناع • نسخة واحدة لكل أجهزتك</div></div><div class="badge">● متصل الآن</div><button class="action" onclick="document.body.style.filter=document.body.style.filter?'':'hue-rotate(35deg)'">تغيير المظهر</button></header>
+<title>نعناع 🌿 | بصمة نعناع</title>
+<style>
+:root{--mint:#7CFC9B;--gold:#E8C766;--ink:#eafff1;--muted:#b9d8c2;--glass:rgba(255,255,255,.09);--line:rgba(255,255,255,.18);--blur:22px}
+*{box-sizing:border-box;font-family:system-ui,Tahoma,sans-serif}body{margin:0;color:var(--ink);min-height:100vh;overflow-x:hidden;background:#04120a}
+.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 600px at 85% -10%,#1d7a4d88,transparent 60%),radial-gradient(800px 600px at 5% 110%,#0e4d7a77,transparent 60%),linear-gradient(145deg,#020b06,#0a2e1c 48%,#0d2438)}
+.orb{position:fixed;border-radius:50%;filter:blur(2px);opacity:.55;z-index:-1;animation:float 14s ease-in-out infinite}
+.o1{width:340px;height:340px;background:radial-gradient(circle at 35% 35%,#b6ffd0,#16a34a55 65%,transparent);top:-90px;left:-70px}
+.o2{width:260px;height:260px;background:radial-gradient(circle at 35% 35%,#ffe9a8,#d4af3755 65%,transparent);bottom:-70px;right:-50px;animation-delay:-6s}
+@keyframes float{50%{transform:translateY(26px) scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.orb{animation:none}}
+.app{max-width:1180px;margin:auto;padding:16px 16px 104px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:24px;backdrop-filter:blur(var(--blur)) saturate(150%);-webkit-backdrop-filter:blur(var(--blur)) saturate(150%);box-shadow:0 22px 55px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;position:sticky;top:12px;z-index:5}
+.logo{font-size:30px;font-weight:950;letter-spacing:-.5px}.logo span{color:var(--mint)}.sub{color:var(--muted);font-size:13px}
+.badge{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:7px 13px;font-weight:850;background:rgba(232,199,102,.08)}
+.card{padding:20px;margin-top:14px}.hero{text-align:center;padding:34px 22px}.hero h1{font-size:clamp(30px,5.4vw,56px);margin:8px 0;line-height:1.15}
+.muted{color:var(--muted)}.gold{color:var(--gold)}.mint{color:var(--mint)}
+.voice{width:118px;height:118px;border-radius:50%;border:3px solid var(--gold);cursor:pointer;color:#fff;font-size:46px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(34,197,94,.75) 42%,rgba(20,83,45,.9));box-shadow:0 0 0 14px rgba(124,252,155,.12),0 24px 50px rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+.wave{display:flex;gap:5px;justify-content:center;align-items:center;height:34px;margin:10px}.wave i{width:6px;border-radius:99px;background:var(--mint);height:10px;transition:.3s}.wave.on i{animation:w 1s ease-in-out infinite}.wave i:nth-child(2n){animation-delay:.15s}.wave i:nth-child(3n){animation-delay:.3s}
+@keyframes w{50%{height:30px}}
+input,textarea,select{width:100%;padding:15px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:#fff;font-size:16px;margin-top:12px;backdrop-filter:blur(10px)}
+button.act{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 18px;font-weight:900;cursor:pointer;margin-top:10px}
+button.ghost{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:11px 15px;font-weight:850;cursor:pointer;margin-top:10px}
+button.danger{background:rgba(220,38,38,.18);color:#fecaca;border:1px solid rgba(248,113,113,.55);border-radius:14px;padding:11px 15px;font-weight:900;cursor:pointer;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px;margin-top:14px}
+.tile{padding:18px;cursor:pointer;transition:.2s}.tile:hover{transform:translateY(-3px);border-color:var(--gold)}.big{font-size:29px;font-weight:950}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.12);padding:12px 0}
+.pill{background:rgba(124,252,155,.14);border:1px solid rgba(124,252,155,.35);border-radius:999px;padding:5px 11px;color:#d9ffe3;white-space:nowrap}
+.bar{height:9px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--mint),var(--gold));border-radius:99px}
+.page{display:none}.page.active{display:block;animation:fade .35s}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(820px,95vw);display:grid;grid-template-columns:repeat(6,1fr);padding:11px;text-align:center;font-weight:850;z-index:6}
+nav div{cursor:pointer;padding:7px 2px;border-radius:13px}nav div:hover{background:rgba(255,255,255,.1)}
+.palette{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);display:none;z-index:20;padding:8vh 16px}.palette.open{display:block}
+.palette .box{max-width:680px;margin:auto;padding:20px}.cmd{padding:13px;border-radius:14px;cursor:pointer}.cmd:hover{background:rgba(255,255,255,.1)}
+.constellation{display:flex;flex-wrap:wrap;gap:10px}.device{padding:13px 16px;border-radius:18px}.leader{border-color:var(--gold);box-shadow:0 0 0 2px rgba(232,199,102,.25)}
+body.light{--ink:#0b2e1c;--muted:#315c43;--glass:rgba(255,255,255,.42);--line:rgba(11,46,28,.18)}
+body.light input,body.light textarea{background:rgba(255,255,255,.55);color:#0b2e1c}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+<div class="bg"></div><div class="orb o1"></div><div class="orb o2"></div>
+<div class="app">
+<header class="glass"><div><div class="logo">🌿 <span>نعناع</span></div><div class="sub">بصمة نعناع • نسخة واحدة • ذاكرة واحدة • كل أجهزتك</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="badge" id="status">● متصل الآن</span><button class="ghost" onclick="openPalette()">⌘ أوامر</button><button class="ghost" onclick="document.body.classList.toggle('light')">المظهر</button></div></header>
+
 <section id="home" class="page active">
-<div class="card"><div class="row"><span>🌿 <b>بصمة وكيل نعناع</b><br><span class="muted">مساعدك الشخصي وخبيرك التقني والتسويقي والعقاري</span></span><span class="pill">الإصدار التجريبي 2</span></div>
-<div class="row"><span>قوة الوكيل</span><span class="gold">████████░░ 82%</span></div><div class="row"><span>تعلم أسلوبك</span><span class="gold">███████░░░ 74%</span></div><div class="row"><span>جاهزية الربط</span><span class="gold">█████░░░░░ 55%</span></div></div><div class="card hero"><div class="gold">السلام عليكم أبو الحسن</div><h1>أنا جاهز، ما مهمة اليوم؟</h1><p class="muted">صوت أو كتابة أو ملف. أخطط، أنفذ، وأعرض النتيجة لاعتمادك عند الحاجة.</p>
-<button class="voice" onclick="speak()">🎙</button><div id="voiceState" class="gold">اضغط وتكلم</div>
-<input id="cmd" placeholder="مثال: جهز عرض أرض الرحمانية ورد على العملاء الجادين"><button class="action" onclick="addTask()">تنفيذ المهمة</button></div>
+<div class="glass card"><div class="row"><span>🌿 <b>بصمة وكيل نعناع</b><br><span class="muted">مساعدك الشخصي وخبيرك التقني والتسويقي والعقاري</span></span><span class="pill">زجاجي • إصدار 3</span></div>
+<div class="row"><span style="flex:1">قوة الوكيل<div class="bar"><i style="width:84%"></i></div></span><b class="gold">84%</b></div>
+<div class="row"><span style="flex:1">تعلم أسلوبك<div class="bar"><i style="width:74%"></i></div></span><b class="gold">74%</b></div>
+<div class="row"><span style="flex:1">جاهزية الربط<div class="bar"><i style="width:58%"></i></div></span><b class="gold">58%</b></div></div>
+
+<div class="glass card hero"><div class="gold">السلام عليكم أبو الحسن</div><h1>أنا نعناع، ما مهمة اليوم؟</h1>
+<p class="muted">صوت أو كتابة أو ملف. أخطط، أنفذ محليًا، وأعرض النتيجة لاعتمادك عند الحاجة.</p>
+<button class="voice" aria-label="تسجيل صوتي" onclick="speak()">🎙</button>
+<div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="voiceState" class="gold">اضغط وتكلم</div>
+<input id="cmd" placeholder="مثال: جهز عرض أرض الرحمانية ورد على العملاء الجادين" onkeydown="if(event.key==='Enter')addTask()">
+<button class="act" onclick="addTask()">تنفيذ المهمة</button>
+<button class="ghost" onclick="focusMode()">وضع التركيز</button>
+<button class="danger" onclick="emergency()">⏹ إيقاف طوارئ</button>
+<div id="routeOut" class="muted" style="margin-top:10px"></div></div>
+
 <div class="grid">
-<div class="card tile" onclick="show('tasks')"><div class="big">✅ 3</div>مهام نشطة<p class="muted">متابعة فورية</p></div>
-<div class="card tile" onclick="show('clients')"><div class="big">💬 12</div>عميل اليوم<p class="muted">2 يحتاجان موافقتك</p></div>
-<div class="card tile" onclick="show('learn')"><div class="big">🧠 5</div>دروس جديدة<p class="muted">بانتظار اعتمادك</p></div>
-<div class="card tile"><div class="big">📱 6</div>أجهزة مرتبطة<p class="muted">نفس الحساب والحالة</p></div>
+<div class="glass tile" onclick="show('tasks')"><div class="big">✅ <span id="taskCount">3</span></div>مهام نشطة<p class="muted">أولوية ومنع تكرار</p></div>
+<div class="glass tile" onclick="show('clients')"><div class="big">💬 12</div>عميل اليوم<p class="muted">رادار جدية فوري</p></div>
+<div class="glass tile" onclick="show('learn')"><div class="big">🧠 5</div>دروس جديدة<p class="muted">اعتماد وتراجع</p></div>
+<div class="glass tile" onclick="show('devices')"><div class="big">📱 8</div>أجهزة مرتبطة<p class="muted">S22 Ultra القائد</p></div>
 </div>
 <div class="grid">
-<div class="card tile">💻 خبير برمجة</div><div class="card tile">📣 خبير تسويق</div><div class="card tile">🎬 مونتاج وفيديو</div><div class="card tile">🎙 صوت وتعليق</div><div class="card tile">🛡 أمن سيبراني دفاعي</div><div class="card tile" onclick="show('devices')"><div class="big">👑</div>الأجهزة والقائد<p class="muted">S22 Ultra وحده يحذف نسخة</p></div>
-<div class="card tile" onclick="show('quota')"><div class="big">♻️</div>سلاسل مجانية<p class="muted">رصيد متجدد وتنقل تلقائي</p></div>
-<div class="card tile" onclick="show('scout')"><div class="big">🔭</div>بحث وتطور<p class="muted">أدوات جديدة وتقرير يومي</p></div><div class="card tile" onclick="show('extra')"><div class="big">✨</div>10 مميزات إضافية<p class="muted">من إبداع نعناع</p></div><div class="card tile" onclick="show('evolve')"><div class="big">🧬</div>تطوير نفسه<p class="muted">اقتراح واختبار واعتماد</p></div><div class="card tile">🏡 عقار ومقاولات</div><div class="card tile" onclick="show('social')"><div class="big">🎵</div>تيك توك والسوشيال<p class="muted">نشر وجدولة وتحليل</p></div>
+<div class="glass tile">💻 خبير برمجة</div><div class="glass tile">📣 خبير تسويق</div>
+<div class="glass tile">🎬 مونتاج وفيديو</div><div class="glass tile">🎙 صوت وبصمة صوت</div>
+<div class="glass tile">🛡 أمن سيبراني دفاعي</div><div class="glass tile">🏡 عقار ومقاولات</div>
+<div class="glass tile" onclick="show('social')"><div class="big">🎵</div>تيك توك والسوشيال<p class="muted">مسودات وجدولة وموافقة</p></div>
+<div class="glass tile" onclick="show('evolve')"><div class="big">🧬</div>تطوير نفسه<p class="muted">اقتراح واختبار واعتماد</p></div>
+<div class="glass tile" onclick="show('extra')"><div class="big">✨</div>20 ميزة إضافية<p class="muted">من إبداع نعناع</p></div>
+<div class="glass tile" onclick="show('research')"><div class="big">🔭</div>بحث وتطور<p class="muted">تقرير يومي</p></div>
 </div></section>
-<section id="tasks" class="page"><div class="card"><h2>المهام</h2><div id="taskList"><div class="row"><span>تجهيز عرض الرحمانية</span><span class="pill">قيد التنفيذ</span></div><div class="row"><span>مراجعة ردود العملاء</span><span class="pill">يحتاج موافقتك</span></div></div></div></section>
-<section id="clients" class="page"><div class="card"><h2>العملاء وواتساب</h2><div class="row"><span>عميل يبحث عن مزرعة في الخرج</span><span class="pill">جاد</span></div><div class="row"><span>طلب معاينة استراحة</span><span class="pill">بانتظار الوقت</span></div><p class="muted">لا أسعار مخترعة، والشكاوى والعقود والدفع تتحول لك.</p></div></section>
-<section id="learn" class="page"><div class="card"><h2>مساحة التعلم الحية</h2><textarea placeholder="اكتب تصحيحًا أو أسلوبًا تريد أن يتعلمه الوكيل"></textarea><button class="action">إرسال للتعلم والاختبار</button><p class="muted">يقترح ما فهمه، تعتمده، ثم يفعله في كل أجهزتك مع إمكانية التراجع.</p></div></section>
-<section id="social" class="page"><div class="card"><h2>تيك توك وحسابات السوشيال</h2>
+
+<section id="tasks" class="page"><div class="glass card"><h2>✅ المهام الموحدة</h2><div id="taskList">
+<div class="row"><span>تجهيز عرض الرحمانية</span><span class="pill">قيد التنفيذ</span></div>
+<div class="row"><span>مراجعة ردود العملاء</span><span class="pill">يحتاج موافقتك</span></div>
+<div class="row"><span>تحليل احتفاظ آخر فيديو</span><span class="pill">في الصف</span></div></div>
+<p class="muted">صف واحد لكل الأجهزة، أولوية، منع تكرار، وإيقاف طوارئ.</p></div></section>
+
+<section id="clients" class="page"><div class="glass card"><h2>💬 العملاء وواتساب</h2>
+<div class="row"><span>عميل يبحث عن مزرعة في الخرج</span><span class="pill">جدية 88%</span></div>
+<div class="row"><span>طلب معاينة استراحة</span><span class="pill">بانتظار الوقت</span></div>
+<textarea id="leadText" placeholder="الصق رسالة عميل لقياس جديته من إشاراته الصريحة"></textarea>
+<button class="act" onclick="scoreLead()">قياس الجدية</button><div id="leadOut" class="gold" style="margin-top:10px"></div>
+<p class="muted">لا أسعار مخترعة، والشكاوى والعقود والدفع تتحول لك.</p></div></section>
+
+<section id="learn" class="page"><div class="glass card"><h2>🧠 مساحة التعلم الحية</h2>
+<textarea id="lesson" placeholder="اكتب تصحيحًا أو أسلوبًا تريد أن يتعلمه نعناع"></textarea>
+<button class="act" onclick="learnNow()">إرسال للتعلم والاختبار</button><div id="learnOut" class="gold" style="margin-top:10px"></div>
+<p class="muted">العادي يفعّل، المؤثر ينتظر اعتمادك، الحساس يحجب ولا يحفظ خامًا، وكل درس قابل للتراجع.</p></div></section>
+
+<section id="social" class="page"><div class="glass card"><h2>🎵 تيك توك وحسابات السوشيال</h2>
 <div class="row"><span>🎵 TikTok @b.3_p</span><span class="pill">ربط رسمي</span></div>
 <div class="row"><span>📸 Instagram abualhassan.m.s + a_d_u111</span><span class="pill">ربط رسمي</span></div>
 <div class="row"><span>▶️ YouTube Abu Alhasan</span><span class="pill">ربط رسمي</span></div>
-<div class="row"><span>👍 Facebook + Messenger</span><span class="pill">حسب الصلاحية</span></div>
-<div class="row"><span>🧵 Threads + X + Snapchat</span><span class="pill">حسب API</span></div>
-<div class="row"><span>✈️ Telegram + WhatsApp Business</span><span class="pill">ربط رسمي</span></div>
-<p class="muted">إنتاج، جدولة، نشر بموافقتك، تحليل مشاهدات واحتفاظ، ومسودات ردود تعليقات. لا كلمات مرور داخل الوكيل.</p></div></section><section id="evolve" class="page"><div class="card"><h2>🧬 تطوير الوكيل لنفسه</h2>
+<div class="row"><span>👍 Facebook + Messenger + Threads</span><span class="pill">حسب الصلاحية</span></div>
+<input id="contentTitle" placeholder="عنوان فكرة واحدة لإعادة تدويرها لكل المنصات">
+<button class="act" onclick="repurpose()">إنشاء مسودات المنصات</button><div id="contentOut" class="muted" style="margin-top:10px"></div>
+<p class="muted">إنتاج وجدولة وتحليل ومسودات ردود، والنشر بموافقتك فقط. لا كلمات مرور داخل نعناع.</p></div></section>
+
+<section id="devices" class="page"><div class="glass card"><h2>📱 كوكبة أجهزتك — كيان واحد</h2>
+<div class="constellation">
+<div class="glass device leader">👑 Samsung S22 Ultra<br><span class="muted">القائد • وحده يحذف نسخة</span></div>
+<div class="glass device">💻 Windows 11<br><span class="muted">مهام ثقيلة</span></div>
+<div class="glass device">📱 Samsung حديث 2<br><span class="muted">عقدة دائمة</span></div>
+<div class="glass device">📱 Samsung حديث 3<br><span class="muted">عقدة دائمة</span></div>
+<div class="glass device">🍎 iPhone 17</div><div class="glass device">🍎 iPhone 14 تقريبًا</div>
+<div class="glass device">📱 Samsung حديث 4</div><div class="glass device">📱 Samsung حديث 5</div></div>
+<p class="muted">نفس الحساب والتطبيق والذاكرة؛ ذاكرة موزعة مضغوطة ومزامنة، وتبديل قائد حساب مؤقت عند غياب القائد دون نقل صلاحية الحذف.</p></div></section>
+
+<section id="evolve" class="page"><div class="glass card"><h2>🧬 تطوير نعناع لنفسه</h2>
 <div class="row"><span>اكتشاف مهمة متكررة أو خطأ</span><span class="pill">يراقب</span></div>
 <div class="row"><span>اقتراح مهارة أو كود جديد</span><span class="pill">يقترح</span></div>
-<div class="row"><span>بناء واختبار في بيئة معزولة</span><span class="pill">يختبر</span></div>
+<div class="row"><span>بناء واختبار معزول</span><span class="pill">يختبر</span></div>
 <div class="row"><span>عرض النتيجة والمخاطر عليك</span><span class="pill">موافقتك</span></div>
-<div class="row"><span>تفعيل مع نسخة احتياطية وتراجع</span><span class="pill">ينشر</span></div>
-<textarea placeholder="اكتب تطويرًا تريده: مثال أضف مهارة تحليل تعليقات تيك توك"></textarea><button class="action">ابدأ التطوير والاختبار</button>
-<p class="muted">لا يغير صلاحياته أو كوده الرئيسي وحده أبدًا.</p></div></section><section id="extra" class="page"><div class="card"><h2>✨ 10 مميزات إضافية</h2><div class="row"><span>🎯 رادار العملاء الجادين</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>🔁 متابعة تلقائية مهذبة</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>♻️ إعادة تدوير المحتوى</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>⏰ حارس انتهاء العروض</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>🗺 موجز قبل المعاينة</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>📡 رادار السوق والمنافسين</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>🕰 ذاكرة زمنية قابلة للبحث</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>📴 وضع عدم الاتصال والمزامنة</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>🔋 صحة الأجهزة الثمانية</span><span class="pill">مخططة للتنفيذ</span></div><div class="row"><span>🛡 حارس أمني شخصي</span><span class="pill">مخططة للتنفيذ</span></div></div></section><section id="devices" class="page"><div class="card"><h2>👑 الأجهزة الثمانية — نسخة واحدة</h2>
-<div class="row"><span>Samsung S22 Ultra — القائد</span><span class="pill">وحده يحذف نسخة جهاز</span></div>
-<div class="row"><span>Windows 11 — مهام ثقيلة ومونتاج وبرمجة</span><span class="pill">عقدة دائمة</span></div>
-<div class="row"><span>Samsung حديث ×2 — ذاكرة ومزامنة</span><span class="pill">عقد دائمة</span></div>
-<div class="row"><span>iPhone 17 + iPhone 14 تقريبًا + Samsung ×2</span><span class="pill">نوافذ تحكم وصوت</span></div>
-<p class="muted">حذف نسخة يحتاج تأكيدًا، مع استعادة خلال 7 أيام وإصلاح تكرار الذاكرة. غياب القائد ينقل الحساب مؤقتًا دون نقل صلاحية الحذف.</p></div></section>
-<section id="quota" class="page"><div class="card"><h2>♻️ سلاسل مجانية برصيد متجدد</h2>
-<div class="row"><span>Qwen محلي</span><span class="pill">بلا حد</span></div>
-<div class="row"><span>Groq مجاني ← OpenRouter :free ← Cloudflare مجاني</span><span class="pill">تنقل تلقائي</span></div>
-<div class="row"><span>Gemini مجاني</span><span class="pill">غير حساس فقط</span></div>
-<div class="row"><span>Llama محلي</span><span class="pill">احتياط أخير</span></div>
-<p class="muted">عند النفاد أو الفشل أو التباطؤ ينتقل نعناع للبديل وحده، دون شراء ودون توقف.</p></div></section>
-<section id="scout" class="page"><div class="card"><h2>🔭 أداة البحث والتطور</h2>
-<div class="row"><span>رصد أدوات GitHub والأسواق المفتوحة</span><span class="pill">يوميًا</span></div>
-<div class="row"><span>تقييم: رخصة، عربي، دون اتصال، صيانة، خصوصية</span><span class="pill">درجة</span></div>
-<div class="row"><span>اختبار معزول ثم اقتراح اعتماد</span><span class="pill">لا تثبيت أعمى</span></div>
-<p class="muted">تقرير يومي: ماذا تعلم، ماذا ثبت أو حدث، نتائج الاختبارات، وما يحتاج قرارك.</p></div></section><section id="more" class="page"><div class="card"><h2>التطوير والإعدادات</h2><div class="row"><span>موقع GitHub</span><span class="pill">نشر بموافقتك</span></div><div class="row"><span>تطوير الوكيل لنفسه</span><span class="pill">اختبار ثم اعتماد</span></div><div class="row"><span>الرقم والمكالمات</span><span class="pill">مرحلة مستقبلية</span></div></div></section>
-</div><nav><div onclick="show('home')">الرئيسية</div><div onclick="show('tasks')">المهام</div><div onclick="show('clients')">العملاء</div><div onclick="show('learn')">التعلم</div><div onclick="show('more')">المزيد</div></nav>
+<div class="row"><span>تفعيل مع نسخ احتياطي وتراجع</span><span class="pill">ينشر داخليًا</span></div>
+<textarea placeholder="اكتب تطويرًا تريده"></textarea><button class="act">ابدأ التطوير والاختبار</button></div></section>
+
+<section id="research" class="page"><div class="glass card"><h2>🔭 البحث والتطور اليومي</h2>
+<div class="row"><span>أدوات جديدة وبدائل مفتوحة</span><span class="pill">رصد يومي</span></div>
+<div class="row"><span>سلاسل مجانية برصيد متجدد</span><span class="pill">تنقل تلقائي</span></div>
+<div class="row"><span>ماذا تعلم نعناع اليوم؟</span><span class="pill">تقرير صباحي</span></div>
+<p class="muted">يقيم الرخصة والعربية والعمل دون اتصال والصيانة والخصوصية والتكلفة قبل أي تثبيت.</p></div></section>
+
+<section id="extra" class="page"><div class="glass card"><h2>✨ 20 ميزة إضافية معتمدة</h2><div id="extraList"></div></div></section>
+<section id="more" class="page"><div class="glass card"><h2>⚙️ الإعدادات والربط</h2>
+<div class="row"><span>GitHub supreme-medical</span><span class="pill">واجهة عامة آمنة</span></div>
+<div class="row"><span>واتساب أعمال والرقم السعودي</span><span class="pill">مرحلة مستقبلية</span></div>
+<div class="row"><span>نموذج محلي مجاني</span><span class="pill">أولوية قصوى</span></div>
+<button class="danger" onclick="emergency()">⏹ إيقاف طوارئ شامل</button></div></section>
+</div>
+
+<div class="palette" id="palette" onclick="if(event.target===this)this.classList.remove('open')"><div class="glass box">
+<h2>⌘ لوحة أوامر نعناع</h2><input placeholder="ابحث عن أمر..." oninput="filterCmds(this.value)">
+<div id="cmds">
+<div class="cmd" onclick="go('tasks')">✅ فتح المهام</div><div class="cmd" onclick="go('clients')">💬 قياس جدية عميل</div>
+<div class="cmd" onclick="go('social')">🎵 إنشاء مسودات سوشيال</div><div class="cmd" onclick="go('learn')">🧠 تعليم نعناع درسًا</div>
+<div class="cmd" onclick="go('devices')">📱 حالة الأجهزة</div><div class="cmd" onclick="emergency()">⏹ إيقاف طوارئ</div>
+</div></div></div>
+
+<nav class="glass"><div onclick="show('home')">الرئيسية</div><div onclick="show('tasks')">المهام</div><div onclick="show('clients')">العملاء</div><div onclick="show('social')">السوشيال</div><div onclick="show('learn')">التعلم</div><div onclick="show('more')">المزيد</div></nav>
 <script>
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');scrollTo(0,0)}
-function addTask(){let v=document.getElementById('cmd').value.trim();if(!v)return;let d=document.createElement('div');d.className='row';d.innerHTML='<span></span><span class="pill">بدأت الآن</span>';d.firstChild.textContent=v;document.getElementById('taskList').prepend(d);show('tasks')}
-function speak(){let s=document.getElementById('voiceState');s.textContent='أسمعك الآن... تكلم';setTimeout(()=>s.textContent='تم الاستلام، أحول صوتك لمهمة',1800)}
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');scrollTo({top:0,behavior:'smooth'})}
+function go(id){$('palette').classList.remove('open');show(id)}
+function openPalette(){$('palette').classList.add('open')}
+function filterCmds(q){document.querySelectorAll('.cmd').forEach(c=>c.style.display=c.textContent.includes(q)?'':'none')}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette()}if(e.key==='Escape')$('palette').classList.remove('open')});
+function route(t){const rules=[['برمجة',/كود|برمج|موقع|تطبيق/],['تسويق',/تسويق|إعلان/],['فيديو',/فيديو|مونتاج|تيك توك/],['صوت',/صوت|تسجيل/],['أمن دفاعي',/أمن|ثغرة|مشبوه/],['عقار',/أرض|مزرعة|استراحة|معاينة/],['مقاولات',/مقاول|بناء|تشطيب/]];
+let ex=rules.filter(r=>r[1].test(t)).map(r=>r[0]);return ex.length?ex:['دردشة عامة']}
+function addTask(){let v=$('cmd').value.trim();if(!v)return;let d=document.createElement('div');d.className='row';
+let needs=/انشر|ادفع|عقد|احذف/.test(v);d.innerHTML='<span></span><span class="pill">'+(needs?'مسودة: يحتاج موافقتك':'بدأت الآن')+'</span>';
+d.firstChild.textContent=v;$('taskList').prepend(d);$('taskCount').textContent=+$('taskCount').textContent+1;
+$('routeOut').textContent='وجّهتها إلى: '+route(v).join(' + ')+(needs?' • لن تنفذ حساسة دون موافقتك':'');$('cmd').value='';show('tasks')}
+function speak(){$('wave').classList.add('on');$('voiceState').textContent='أسمعك الآن... تكلم';
+setTimeout(()=>{$('wave').classList.remove('on');$('voiceState').textContent='تم الاستلام، أحول صوتك لمهمة'},2200)}
+function emergency(){$('status').textContent='⏹ موقوف بطلبك';alert('أوقف نعناع التنفيذ والنشر فورًا. استأنف من الإعدادات بعد تأكيدك.')}
+function focusMode(){document.querySelectorAll('.grid').forEach(g=>g.style.display=g.style.display==='none'?'':'none')}
+function scoreLead(){let t=$('leadText').value;let hits=[/ميزاني|ريال|مليون/,/الخرج|الرحمانية|الدلم/,/متر|5000|10000/,/معاينة|اليوم|غدًا/,/اتصل|كلمني/].filter(r=>r.test(t)).length;
+let s=Math.min(100,hits*22);$('leadOut').textContent='الجدية '+s+'% — '+(s>=66?'تنبيه فوري لك':s>=22?'متابعة مهذبة':'تأهيل بسؤال واحد')}
+function learnNow(){let t=$('lesson').value.trim();if(!t)return;
+$('learnOut').textContent=/كلمة مرور|password|otp/i.test(t)?'حجبت الدرس الحساس ولم أحفظه خامًا.':'تعلمته واختبرته؛ المؤثر منه ينتظر اعتمادك وقابل للتراجع.';$('lesson').value=''}
+function repurpose(){let t=$('contentTitle').value.trim()||'فكرة نعناع';
+$('contentOut').innerHTML=['TikTok','Instagram','YouTube','Threads','WhatsApp'].map(p=>'<div class="row"><span>'+p+': '+t+'</span><span class="pill">مسودة بانتظار موافقتك</span></div>').join('')}
+const extras=['رادار العملاء الجادين','متابعة تلقائية مهذبة','إعادة تدوير المحتوى','حارس انتهاء العروض','موجز قبل المعاينة','رادار السوق والمنافسين','ذاكرة زمنية قابلة للبحث','وضع عدم الاتصال والمزامنة','صحة الأجهزة الثمانية','حارس أمني شخصي','مساعد اجتماعات','مولد عقود وعروض أسعار','خريطة فرص عقارية','مدرب محتوى واحتفاظ','مترجم لهجات','منظم ملفات ذكي','محاسب خفيف','مساعد دراسة وبرمجة','زر طوارئ','تقرير صباحي ومسائي'];
+$('extraList').innerHTML=extras.map((x,i)=>'<div class="row"><span>'+(i+1)+'. '+x+'</span><span class="pill">معتمدة</span></div>').join('');
 </script></html>
