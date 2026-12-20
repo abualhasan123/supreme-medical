@@ -1,0 +1,12 @@
+// هيكل بناء رفيق نعناع — يُبنى بـ Android Studio / Gradle مع Android SDK.
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath "com.android.tools.build:gradle:8.5.2"; classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.20" }
+}
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+android {
+    namespace "com.naanaa.companion"
+    compileSdk 34
+    defaultConfig { applicationId "com.naanaa.companion"; minSdk 26; targetSdk 34; versionCode 1; versionName "1.0" }
+}

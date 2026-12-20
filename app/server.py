@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import naanaa_core as core
+import phone_companion as phone
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -45,6 +46,48 @@ def remember(c, body, device="agent"):
 def devlog(c, kind, detail):
     c.execute("INSERT INTO dev_log(id,kind,detail,created) VALUES(?,?,?,?)",
               (str(uuid.uuid4()),kind,str(detail)[:2000],now()))
+
+def phone_log(c, action, detail, ok):
+    c.execute("INSERT INTO phone_log(id,action,detail,ok,created) VALUES(?,?,?,?,?)",
+              (str(uuid.uuid4()),action,str(detail)[:1000],1 if ok else 0,now()))
+
+def wake_word(c):
+    r=c.execute("SELECT v FROM settings WHERE k='wake_word'").fetchone()
+    return (r[0] if r and r[0] else os.environ.get("NAANAA_WAKE_WORD","").strip() or phone.DEFAULT_WAKE)
+
+def companion_status(c):
+    r=c.execute("SELECT v FROM settings WHERE k='companion_last_seen'").fetchone()
+    last=int(r[0]) if r and r[0] else 0
+    connected=bool(last and now()-last<30)
+    return {"connected":connected,"last_seen":last or None,
+            "pending":c.execute("SELECT COUNT(*) FROM phone_actions WHERE status='pending'").fetchone()[0],
+            "state":("رفيق إمكانية الوصول متصل وينفذ الإجراءات المعتمدة" if connected else
+                     "ينتظر تثبيت رفيق نعناع (APK) وتفعيل خدمته يدويًا من إعدادات أندرويد ← إمكانية الوصول"),
+            "honesty":"تحكم رسمي بموافقتك فقط، ولا تجاوز لقفل الشاشة؛ إن كان الجوال مقفلًا يعود الإجراء محجوبًا."}
+
+def queue_accessibility(c, op, text, confirm):
+    if op not in ("back","home","recents","scroll","click_text","type_text","read_screen"):
+        return {"ok":False,"error":"bad_op","detail":"إجراء شاشة غير معروف"}
+    if not confirm:
+        return {"ok":False,"error":"approval_required","detail":"التحكم بالشاشة يحتاج موافقتك الصريحة قبل إدخاله قائمة التنفيذ"}
+    aid=str(uuid.uuid4())
+    c.execute("INSERT INTO phone_actions(id,op,text,status,created,updated) VALUES(?,?,?,'pending',?,?)",
+              (aid,op,str(text or "")[:500],now(),now()))
+    phone_log(c,"accessibility:"+op,f"أُدخل قائمة التنفيذ بموافقة أبو الحسن: {op} {str(text or '')[:120]}",True)
+    return {"ok":True,"id":aid,"status":"pending",
+            "detail":"في قائمة تنفيذ الرفيق؛ ينفذ عند اتصاله والجوال مفتوح، وإلا يبقى معلقًا بصدق"}
+
+def run_phone_command(c, text, confirm):
+    parsed=phone.parse_command(text)
+    if not parsed:
+        return {"ok":False,"error":"not_understood","detail":"لم أفهمه كأمر جوال. جرّب: افتح يوتيوب / البطارية / موقعي / نبهني بكذا"}
+    action,params=parsed
+    if action=="accessibility":
+        out=queue_accessibility(c,params.get("op"),params.get("text",""),confirm)
+        out["action"]=action; return out
+    out=phone.execute(action,params,confirm=confirm,out_dir=UPLOADS)
+    phone_log(c,action,out.get("detail",""),bool(out.get("ok")))
+    return out
 
 def propose_tools(c, category):
     wanted={"فيديو":["ffmpeg"],"صوت":["faster-whisper"],"طلب عام":["ollama-qwen"]}
@@ -95,6 +138,8 @@ def db():
     CREATE TABLE IF NOT EXISTS saved_outputs(id TEXT PRIMARY KEY,title TEXT,body TEXT,source TEXT,created INTEGER);
     CREATE TABLE IF NOT EXISTS dev_log(id TEXT PRIMARY KEY,kind TEXT,detail TEXT,created INTEGER);
     CREATE TABLE IF NOT EXISTS tool_proposals(id TEXT PRIMARY KEY,tool_id TEXT,name TEXT,why TEXT,status TEXT,result TEXT,created INTEGER,updated INTEGER);
+    CREATE TABLE IF NOT EXISTS phone_actions(id TEXT PRIMARY KEY,op TEXT,text TEXT,status TEXT,detail TEXT,screen_text TEXT,created INTEGER,updated INTEGER);
+    CREATE TABLE IF NOT EXISTS phone_log(id TEXT PRIMARY KEY,action TEXT,detail TEXT,ok INTEGER,created INTEGER);
     """)
     for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"}}.items():
         have={r[1] for r in c.execute(f"PRAGMA table_info({table})")}
@@ -122,7 +167,8 @@ class H(BaseHTTPRequestHandler):
     def body(self):
         n=int(self.headers.get("Content-Length",0))
         if n>MAX_BODY: raise ValueError("too_large")
-        return json.loads(self.rfile.read(n) or b"{}")
+        self._raw=self.rfile.read(n) or b"{}"
+        return json.loads(self._raw)
     def auth(self,c):
         t=self.headers.get("Authorization","").removeprefix("Bearer ").strip()
         if not t: return None
@@ -188,7 +234,23 @@ class H(BaseHTTPRequestHandler):
             f=UPLOADS/r["file_name"]; b=f.read_bytes(); self.send_response(200); self.send_header("Content-Type",r["mime"] or "audio/webm"); self.send_header("Content-Length",str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p=="/api/system/status":
             num=(c.execute("SELECT v FROM settings WHERE k='whatsapp_number'").fetchone() or [None])[0]
-            return self.send_json(core.system_status(num,bool(os.environ.get("NAANAA_BRIDGE_TOKEN","").strip())))
+            st=core.system_status(num,bool(os.environ.get("NAANAA_BRIDGE_TOKEN","").strip()))
+            st["phone"]=phone.status(); st["accessibility"]=companion_status(c)
+            st["wake"]={"word":wake_word(c),**phone.wake_model_status()}
+            st["whatsapp"]["replies_pending"]=c.execute("SELECT COUNT(*) FROM drafts WHERE platform='whatsapp' AND status IN ('draft','approved')").fetchone()[0]
+            st["whatsapp"]["webhook_path"]="/api/whatsapp/webhook"
+            st["whatsapp"]["verify_configured"]=bool(os.environ.get("NAANAA_WHATSAPP_VERIFY_TOKEN","").strip())
+            st["whatsapp"]["signature_configured"]=bool(os.environ.get("NAANAA_WHATSAPP_APP_SECRET","").strip())
+            return self.send_json(st)
+        if p=="/api/phone/status":
+            return self.send_json({"phone":phone.status(),"accessibility":companion_status(c),
+                "wake":{"word":wake_word(c),**phone.wake_model_status()},
+                "actions":[dict(r) for r in c.execute("SELECT * FROM phone_actions ORDER BY created DESC LIMIT 30")],
+                "log":[dict(r) for r in c.execute("SELECT * FROM phone_log ORDER BY created DESC LIMIT 30")]})
+        if p=="/api/phone/actions/pending":
+            return self.send_json({"actions":[dict(r) for r in c.execute("SELECT id,op,text,status,created FROM phone_actions WHERE status='pending' ORDER BY created LIMIT 20")]})
+        if p=="/api/whatsapp/replies":
+            return self.send_json({"replies":[dict(r) for r in c.execute("SELECT * FROM drafts WHERE platform='whatsapp' ORDER BY updated DESC")]})
         if p=="/api/social/drafts":
             return self.send_json({"drafts":[dict(r) for r in c.execute("SELECT * FROM drafts ORDER BY updated DESC")]})
         if p.startswith("/api/files/"):
@@ -213,7 +275,14 @@ class H(BaseHTTPRequestHandler):
         try: data=self.body()
         except Exception: return self.send_json({"error":"bad_json_or_too_large"},400)
         if p=="/api/whatsapp/webhook":
-            # Official-provider incoming webhook: store to inbox with analysis, never auto-reply.
+            # Official-provider incoming webhook: store to inbox with analysis,
+            # draft a reply for approval, never auto-reply.
+            secret=os.environ.get("NAANAA_WHATSAPP_APP_SECRET","").strip()
+            if secret and os.environ.get("NAANAA_WHATSAPP_PROVIDER","meta")=="meta":
+                sig=self.headers.get("X-Hub-Signature-256","")
+                expect="sha256="+hmac.new(secret.encode(),getattr(self,"_raw",b""),hashlib.sha256).hexdigest()
+                if not hmac.compare_digest(sig,expect):
+                    return self.send_json({"error":"bad_signature"},403)
             texts=[]
             try:
                 for entry in data.get("entry",[]):
@@ -229,6 +298,11 @@ class H(BaseHTTPRequestHandler):
                 c.execute("INSERT INTO messages(id,kind,body,device_id,created,updated,status,analysis,source,task_id) VALUES(?,?,?,?,?,?,?,?,?,?)",(mid,"text",body,sender,now(),now(),"awaiting_approval",aj,"whatsapp",tid))
                 c.execute("INSERT INTO tasks(id,title,status,device_id,created,updated,kind,message_id,analysis,source) VALUES(?,?,?,?,?,?,?,?,?,?)",(tid,body[:500],"awaiting_approval",sender,now(),now(),"text",mid,aj,"whatsapp"))
                 propose_tools(c,analysis["category"])
+                draft_body=("وعليكم السلام ورحمة الله، حياك الله. وصلنا طلبك: «"+body[:200]+"»\n"
+                            "نراجعه ونرد عليك بالتفاصيل المؤكدة قريبًا بإذن الله.")
+                c.execute("INSERT INTO drafts VALUES(?,?,?,?,?,?,?,?)",
+                          (str(uuid.uuid4()),"whatsapp",sender,draft_body,"","draft",now(),now()))
+                devlog(c,"whatsapp_incoming",f"وصلت رسالة واتساب وجهزت مسودة رد بانتظار موافقة أبو الحسن (لا رد تلقائي)")
                 event(c,None,"message",mid,"create",{"source":"whatsapp","task_id":tid},sender)
             c.commit(); return self.send_json({"ok":True,"stored":len(texts)})
         if p.startswith("/api/bridge/"):
@@ -297,6 +371,75 @@ class H(BaseHTTPRequestHandler):
                 c.execute("INSERT OR IGNORE INTO tasks(id,title,status,device_id,created,updated,kind,message_id,analysis) VALUES(?,?,?,?,?,?,?,?,?)",(task_id,title,"awaiting_approval",dev["id"],now(),now(),kind,mid,analysis))
                 event(c,None,"task",task_id,"create",{"title":title,"kind":kind,"message_id":mid},dev["id"])
             event(c,data.get("op_id"),"message",mid,"create",{"kind":kind,"task_id":task_id},dev["id"]); c.commit(); return self.send_json({"ok":True,"id":mid,"task_id":task_id,"analysis":json.loads(analysis),"status":"awaiting_approval"})
+        if p=="/api/phone/test":
+            cap=str(data.get("capability",""))
+            row=next((x for x in phone.status()["capabilities"] if x["id"]==cap),None)
+            if not row: return self.send_json({"error":"unknown_capability"},400)
+            if cap=="accessibility":
+                cs=companion_status(c); return self.send_json({"component":cap,"ok":cs["connected"],"detail":cs["state"]})
+            if cap in ("battery","wifi","volume"):
+                out=phone.execute(cap,{},confirm=True,out_dir=UPLOADS)
+                phone_log(c,"test:"+cap,out.get("detail",""),bool(out.get("ok"))); c.commit()
+                return self.send_json({"component":cap,"ok":bool(out.get("ok")),"detail":out.get("detail",""),"data":out.get("data")})
+            return self.send_json({"component":cap,"ok":row["present"],
+                "detail":row["state"]+" | الصلاحية: "+row["permission"]+
+                         (" | حساس: يحتاج موافقتك كل مرة" if row["sensitive"] else "")})
+        if p=="/api/phone/run":
+            action=str(data.get("action","")); confirm=bool(data.get("confirm"))
+            if action=="accessibility":
+                out=queue_accessibility(c,str(data.get("op","")),data.get("text",""),confirm)
+            else:
+                out=phone.execute(action,data.get("params") or {},confirm=confirm,out_dir=UPLOADS)
+                phone_log(c,action,out.get("detail",""),bool(out.get("ok")))
+            c.commit()
+            return self.send_json(out,200 if out.get("ok") else 403 if out.get("error")=="approval_required" else 400)
+        if p=="/api/phone/command":
+            out=run_phone_command(c,str(data.get("text","")),bool(data.get("confirm"))); c.commit()
+            return self.send_json(out,200 if out.get("ok") else 403 if out.get("error")=="approval_required" else 400)
+        if p=="/api/phone/wake/settings":
+            word=str(data.get("word","")).strip()[:40]
+            if not word: return self.send_json({"error":"empty_word"},400)
+            c.execute("INSERT OR REPLACE INTO settings VALUES('wake_word',?)",(word,)); c.commit()
+            return self.send_json({"ok":True,"word":word,"honesty":phone.wake_model_status()["honesty"]})
+        if p=="/api/phone/wake/check":
+            detected,command=phone.detect_wake(str(data.get("text","")),wake_word(c))
+            if not detected: return self.send_json({"detected":False,"word":wake_word(c)})
+            out={"detected":True,"word":wake_word(c),"command":command}
+            if command:
+                out["result"]=run_phone_command(c,command,bool(data.get("confirm"))); c.commit()
+            return self.send_json(out)
+        if p=="/api/phone/companion/heartbeat":
+            c.execute("INSERT OR REPLACE INTO settings VALUES('companion_last_seen',?)",(str(now()),)); c.commit()
+            return self.send_json({"ok":True,"accessibility":companion_status(c)})
+        if p.startswith("/api/phone/actions/") and p.endswith("/complete"):
+            aid=p.split("/")[4]
+            st=str(data.get("status","done"))[:40]
+            if st not in ("done","failed","blocked_locked"): st="failed"
+            c.execute("UPDATE phone_actions SET status=?,detail=?,screen_text=?,updated=? WHERE id=?",
+                      (st,str(data.get("detail",""))[:1000],str(data.get("screen_text",""))[:4000],now(),aid))
+            phone_log(c,"accessibility_result",f"{st}: {str(data.get('detail',''))[:200]}",st=="done")
+            c.commit(); return self.send_json({"ok":True,"id":aid,"status":st})
+        if p=="/api/whatsapp/replies":
+            action=str(data.get("action","")); did=data.get("id")
+            row=c.execute("SELECT * FROM drafts WHERE id=? AND platform='whatsapp'",(did,)).fetchone()
+            if not row: return self.send_json({"error":"not_found"},404)
+            if action=="delete":
+                c.execute("DELETE FROM drafts WHERE id=?",(did,)); c.commit(); return self.send_json({"ok":True})
+            if action=="edit":
+                c.execute("UPDATE drafts SET body=?,status='draft',updated=? WHERE id=?",
+                          (str(data.get("body",""))[:4000],now(),did)); c.commit()
+                return self.send_json({"ok":True,"status":"draft"})
+            if action=="approve":
+                c.execute("UPDATE drafts SET status='approved',updated=? WHERE id=?",(now(),did)); c.commit()
+                return self.send_json({"ok":True,"status":"approved","honesty":"اعتماد فقط؛ لم يُرسل شيء بعد."})
+            if action=="send":
+                if row["status"]!="approved": return self.send_json({"error":"approval_required","detail":"اعتمد مسودة الرد أولًا"},403)
+                if not data.get("confirm"): return self.send_json({"error":"confirm_required","detail":"إرسال واتساب يحتاج تأكيدك الصريح"},403)
+                try: res=core.whatsapp_send(row["title"],row["body"])
+                except RuntimeError as e: return self.send_json({"error":"not_connected","detail":str(e)},503)
+                c.execute("UPDATE drafts SET status='sent',updated=? WHERE id=?",(now(),did)); c.commit()
+                return self.send_json({"ok":True,"status":"sent","result":res})
+            return self.send_json({"error":"bad_action"},400)
         if p=="/api/chat":
             msg=str(data.get("message","")).strip()[:8000]
             if not msg: return self.send_json({"error":"empty_message"},400)

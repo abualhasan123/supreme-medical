@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">رفيق نعناع</string>
+    <string name="service_description">ينفذ إجراءات شاشة وافق عليها أبو الحسن في نعناع: نقر وكتابة ورجوع. لا يفتح قفل الشاشة ولا يرسل أو يدفع دون موافقة صريحة.</string>
+</resources>
