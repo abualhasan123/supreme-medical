@@ -8,6 +8,7 @@ import naanaa_core as core
 import phone_companion as phone
 import studio
 import connectors
+import vault
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -311,6 +312,11 @@ class H(BaseHTTPRequestHandler):
               "tools":core.tools_status(),"studio":studio.studio_status(),
               "companion":companion_status(c),
               "honesty":"لوحة حالة حقيقية من قاعدة نعناع وملفات المشاريع على هذا الجهاز؛ لا أرقام تجميلية."})
+        if p=="/api/vault/status": return self.send_json({**vault.vault_status(DATA),"items_list":vault.vault_list(DATA)["items"]})
+        if p=="/api/cache/status": return self.send_json(vault.cache_status(DATA,DB_PATH))
+        if p=="/api/cache/search": return self.send_json(vault.cache_search(DATA,q.get("q",[""])[0],DB_PATH))
+        if p=="/api/extensions": return self.send_json({"extensions":vault.extensions_list(c),
+            "honesty":"أمر واحد منك = موافقة؛ يبقى فحص الترخيص والكود والحجم والاختبار المعزول والتراجع عند الفشل."})
         if p=="/api/sync":
             since=int(q.get("since",["0"])[0]); rows=[]
             for r in c.execute("SELECT * FROM events WHERE seq>? ORDER BY seq LIMIT 500",(since,)):
@@ -717,6 +723,25 @@ class H(BaseHTTPRequestHandler):
                   "learning":[dict(r) for r in c.execute("SELECT id,body FROM learning WHERE body LIKE ? LIMIT 10",(like,))],
                   "projects":[p2 for p2 in studio.list_projects(DATA) if term.lower() in p2["name"].lower()]}
             return self.send_json({"q":term,"hits":hits})
+        if p.startswith("/api/vault/") or p.startswith("/api/cache/") or p.startswith("/api/extensions"):
+            a=self.require(c)
+            if not a: return
+            try:
+                if p=="/api/vault/put": out=vault.vault_put(DATA,data.get("name",""),data.get("body",""))
+                elif p=="/api/vault/read": out=vault.vault_read(DATA,data.get("id",""))
+                elif p=="/api/vault/delete": out=vault.vault_delete(DATA,data.get("id",""))
+                elif p=="/api/vault/backup": out=vault.vault_backup(DATA,DB_PATH)
+                elif p=="/api/vault/restore": out=vault.vault_restore(DATA,data.get("backup_id",""),DB_PATH)
+                elif p=="/api/vault/wipe": out=vault.vault_wipe(DATA,bool(data.get("confirm")))
+                elif p=="/api/cache/rebuild": out=vault.cache_rebuild(DATA,DB_PATH)
+                elif p=="/api/extensions/install": out=vault.install_extension(c,DATA,data.get("source",""))
+                elif p=="/api/extensions/run": out=vault.run_extension(c,DATA,data.get("id",""),data.get("args",""))
+                elif p=="/api/extensions/delete": out=vault.delete_extension(c,DATA,data.get("id",""))
+                else: out={"ok":False,"error":"not_found"}
+            except Exception as e: out={"ok":False,"error":"vault_ext_error","detail":str(e)[:300]}
+            if p.startswith("/api/extensions") and out.get("ok"):
+                devlog(c,"extension",f"{p}: {out.get('name') or out.get('deleted') or ''} {out.get('status','')}"); c.commit()
+            return self.send_json(out,200 if out.get("ok") else 400)
         if p in ("/api/tasks","/api/learning","/api/sync/push"):
             ops=data.get("ops") if p=="/api/sync/push" else [data]
             applied=[]

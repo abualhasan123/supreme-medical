@@ -21,7 +21,8 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 <div class="card"><h2>✅ المهام</h2><div class="count" id="countTasks">—</div><p>مهمة محفوظة</p><button class="alt" onclick="show('tasks');loadTasks()">عرض المهام</button></div>
 <div class="card"><h2>🧠 التعلم</h2><div class="count" id="countLearning">—</div><p>معلومة محفوظة</p><button class="alt" onclick="show('learn');loadLearning()">فتح التعلم</button></div>
 <div class="card"><h2>📱 الأجهزة</h2><div class="count" id="countDevices">—</div><p>جهاز نشط</p><button class="alt" onclick="show('devices');loadDevices()">عرض الأجهزة</button></div>
-</div></section>
+</div><div class="card"><h2>🧩 اختصارات الإضافات</h2><div id="extShortcuts"><p class="small">لا إضافات مثبتة بعد. الصق رابط إضافة GitHub في صفحة المخزن والإضافات وقل: ثبّت الإضافة.</p></div>
+<button class="alt" onclick="show('vault');loadVault()">المخزن والإضافات</button></div></section>
 <section id="inbox" class="page"><div class="card"><h1>📩 اترك رسالة لنعناع</h1><textarea id="msgText" placeholder="اكتب الرسالة"></textarea>
 <button id="msgMic" onclick="toggleRecord('message')">🎙 بدء التسجيل الصوتي</button><button onclick="sendMessage()">إرسال الرسالة النصية</button>
 <div id="msgWave" class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="msgStatus">التسجيل حتى 5 دقائق، بزر بدء/إيقاف.</p></div>
@@ -119,7 +120,21 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 <input id="newConnEnv" placeholder="متغير المفتاح NAANAA_..."><input id="newConnTest" placeholder="رابط اختبار اختياري">
 <button onclick="addConnector()">إضافة بموافقتي</button><p id="newConnMsg"></p></div>
 </section>
-</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">النواة</div><div data-p="phone" onclick="show('phone');loadPhone();loadWaReplies()">الجوال</div><div data-p="studio" onclick="show('studio');loadStudio()">الاستوديو</div><div data-p="code" onclick="show('code');loadCode()">البرمجة</div><div data-p="work" onclick="show('work');loadWork()">بيئة العمل</div><div data-p="connectors" onclick="show('connectors');loadConnectors()">الموصلات</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
+<section id="vault" class="page">
+<div class="card"><h1>🔐 مخزن البيانات الآمن</h1><p id="vaultState">جارٍ الفحص…</p>
+<input id="vaultName" placeholder="اسم العنصر"><textarea id="vaultBody" placeholder="المحتوى الحساس — يُشفر على الجهاز ولا يخرج"></textarea>
+<button onclick="vaultPut()">حفظ مشفرًا</button> <button class="alt" onclick="vaultBackup()">نسخ احتياطي مشفر</button>
+<p id="vaultMsg"></p><div id="vaultList"></div></div>
+<div class="card"><h2>⚡ الذاكرة السريعة المضغوطة</h2><p id="cacheState">جارٍ الفحص…</p>
+<button onclick="cacheRebuild()">إعادة بناء ومزامنة</button>
+<input id="cacheQ" placeholder="ابحث بسرعة في المهام والرسائل والتعلم والملفات"><button class="alt" onclick="cacheSearch()">بحث فوري</button>
+<div id="cacheHits"></div></div>
+<div class="card"><h2>🧩 تثبيت إضافة من GitHub بأمر واحد</h2>
+<p class="small">الصق الرابط أو owner/repo واضغط «ثبّت الإضافة» — هذا أمرك وموافقتك. أفحص الترخيص والكود والحجم، أختبرها معزولة، وأتراجع عند الفشل. بعد نجاحها يظهر اختصارها في الرئيسية/الدردشة.</p>
+<input id="extSource" placeholder="https://github.com/owner/repo أو owner/repo">
+<button onclick="installExt()">ثبّت الإضافة</button><p id="extMsg"></p><div id="extList"></div></div>
+</section>
+</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">النواة</div><div data-p="phone" onclick="show('phone');loadPhone();loadWaReplies()">الجوال</div><div data-p="studio" onclick="show('studio');loadStudio()">الاستوديو</div><div data-p="code" onclick="show('code');loadCode()">البرمجة</div><div data-p="work" onclick="show('work');loadWork()">بيئة العمل</div><div data-p="connectors" onclick="show('connectors');loadConnectors()">الموصلات</div><div data-p="vault" onclick="show('vault');loadVault()">المخزن</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
 <script>
 let token=localStorage.naanaa_token||'',inboxToken='',deferredInstall=null,currentPage='home';
 let fp=localStorage.naanaa_fp;if(!fp){fp=crypto.randomUUID();localStorage.naanaa_fp=fp}
@@ -444,9 +459,30 @@ setInterval(checkVersion,20000);checkVersion();
 async function loadUpdates(){let el=document.getElementById('updateLog');if(!el)return;
  try{let d=await api('/api/updates');el.innerHTML='<p>النسخة الحالية: <span class="pill">'+esc(d.version)+'</span></p><p class="small">'+esc(d.honesty)+'</p>'+(d.log.length?d.log.slice().reverse().map(x=>'<div class="row"><span>'+esc(x.detail)+'</span><span class="small">'+new Date(x.time*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا تحديثات مسجلة بعد.')}
  catch(e){el.textContent='تعذر تحميل سجل التحديثات'}}
-async function refreshAll(){if(!token)return;await syncNow();loadStats();if(currentPage==='tasks')loadTasks();if(currentPage==='learn')loadLearning();if(currentPage==='inbox'&&inboxToken)loadMessages()}
+async function refreshAll(){if(!token)return;await syncNow();loadStats();loadExt();if(currentPage==='tasks')loadTasks();if(currentPage==='learn')loadLearning();if(currentPage==='inbox'&&inboxToken)loadMessages()}
 setInterval(refreshAll,15000);
 if(token){show('home');refreshAll()}
+
+
+async function loadVault(){try{let d=await api('/api/vault/status');
+vaultState.textContent=(d.configured?'✅ المخزن مهيأ':'⚠️ غير مهيأ: اضبط سر البيئة')+' | عناصر: '+d.items+' | الحجم: '+d.bytes+' بايت | نسخ احتياطية: '+d.backups+' | '+d.alg+'. '+d.honesty;
+vaultList.innerHTML=(d.items_list||[]).map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b><br><span class="small">'+x.bytes+' بايت مشفر</span></span><span><button class="alt" onclick="vaultRead(\''+x.id+'\')">فتح</button> <button class="alt" onclick="vaultDelete(\''+x.id+'\')">حذف</button></span></div>').join('')||'<p>المخزن فارغ.</p>';
+let c=await api('/api/cache/status');
+cacheState.textContent=c.built?('وثائق: '+c.docs+' | كلمات فهرس: '+c.tokens+' | قبل الضغط: '+c.raw_bytes+' | بعده: '+c.compressed_bytes+' بايت (نسبة '+c.ratio+') | بناء: '+c.build_ms+'ms'+(c.stale?' | ⚠️ قديمة: أعد البناء للمزامنة':' | ✅ متزامنة')):c.detail;
+loadExt()}catch(e){vaultState.textContent='تعذر التحميل: '+e.message}}
+async function vaultPut(){try{let d=await api('/api/vault/put',{method:'POST',body:JSON.stringify({name:vaultName.value,body:vaultBody.value})});vaultMsg.textContent='✅ حُفظ مشفرًا: '+d.name;vaultBody.value='';loadVault()}catch(e){vaultMsg.textContent=e.message}}
+async function vaultRead(id){try{let d=await api('/api/vault/read',{method:'POST',body:JSON.stringify({id})});vaultMsg.textContent=d.name+': '+d.body}catch(e){vaultMsg.textContent=e.message}}
+async function vaultDelete(id){try{await api('/api/vault/delete',{method:'POST',body:JSON.stringify({id})});loadVault()}catch(e){vaultMsg.textContent=e.message}}
+async function vaultBackup(){try{let d=await api('/api/vault/backup',{method:'POST',body:'{}'});vaultMsg.textContent='✅ نسخة احتياطية مشفرة: '+d.backup_id+' | عناصر مخزن: '+d.vault_items;loadVault()}catch(e){vaultMsg.textContent=e.message}}
+async function cacheRebuild(){try{let d=await api('/api/cache/rebuild',{method:'POST',body:'{}'});cacheState.textContent='✅ بُنيت: '+d.docs+' وثيقة، '+d.compressed_bytes+' بايت مضغوطة، '+d.build_ms+'ms'}catch(e){cacheState.textContent=e.message}}
+async function cacheSearch(){try{let d=await api('/api/cache/search?q='+encodeURIComponent(cacheQ.value));
+cacheHits.innerHTML='<p class="small">'+d.count+' نتيجة في '+d.search_ms+'ms</p>'+d.results.map(r=>'<div class="row"><span><b>'+esc(r.kind)+'</b> '+esc(r.body.slice(0,160))+'</span></div>').join('')}catch(e){cacheHits.textContent=e.message}}
+async function loadExt(){try{let d=await api('/api/extensions');let ok=d.extensions.filter(x=>x.status==='installed');
+extShortcuts.innerHTML=ok.length?ok.map(x=>'<button onclick="runExt(\''+x.id+'\')">🧩 '+esc(x.shortcut)+' ✅</button>').join(' '):'<p class="small">لا إضافات مثبتة بعد.</p>';
+extList.innerHTML=d.extensions.map(x=>'<div class="row"><span><b>'+esc(x.shortcut||x.name)+'</b> · '+esc(x.status)+'<br><span class="small">'+esc(x.license||'')+' | '+(x.size_bytes||0)+' بايت | اختبار: '+(x.perf_ms||0)+'ms | '+esc(x.detail||'')+'</span></span>'+(x.status==='installed'?'<span><button class="alt" onclick="runExt(\''+x.id+'\')">فتح</button> <button class="alt" onclick="deleteExt(\''+x.id+'\')">حذف</button></span>':'')+'</div>').join('')||'<p>لا إضافات بعد.</p>'}catch(e){}}
+async function installExt(){extMsg.textContent='جارٍ التثبيت والفحص والاختبار المعزول…';try{let d=await api('/api/extensions/install',{method:'POST',body:JSON.stringify({source:extSource.value})});extMsg.textContent='✅ ثُبتت واختُبرت: '+d.shortcut+' ('+d.perf_ms+'ms) وظهر اختصارها في الرئيسية.';loadExt()}catch(e){extMsg.textContent='⚠️ '+e.message+' — تم التراجع إن لزم.';loadExt()}}
+async function runExt(id){try{let d=await api('/api/extensions/run',{method:'POST',body:JSON.stringify({id})});alert((d.output||d.detail||'تم')+'\n'+(d.perf_ms?d.perf_ms+'ms':''))}catch(e){alert(e.message)}}
+async function deleteExt(id){try{await api('/api/extensions/delete',{method:'POST',body:JSON.stringify({id})});loadExt()}catch(e){extMsg.textContent=e.message}}
 
 async function loadConnectors(){try{let d=await api('/api/connectors');
 connList.innerHTML=d.connectors.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.category)+'<br><span class="small">'+esc(x.state)+' | '+esc(x.limits)+' | '+esc(x.license)+(x.env.length?' | '+esc(x.env.join('، ')):'')+'</span></span><button class="alt" onclick="testConnector(\''+x.id+'\',this)">اختبار</button></div>').join('');
