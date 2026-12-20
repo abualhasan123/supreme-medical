@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import android.provider.MediaStore
+import android.provider.CallLog
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -50,12 +53,55 @@ object Net {
                 granted(Manifest.permission.READ_EXTERNAL_STORAGE))
             .put("wake_enabled", prefs(c).getBoolean("wake_enabled", false))
             .put("emergency_stop", stopped(c))
-            .put("version", "2.0")
+            .put("call_log", granted(Manifest.permission.READ_CALL_LOG))
+            .put("version", "3.0")
+    }
+
+    /** مزامنة بيانات وصفية فقط ضمن الصلاحيات الممنوحة، لتظهر عضوية الجهاز للقائد داخل نعناع. */
+    fun content(c: Context): JSONArray {
+        val out = JSONArray()
+        fun granted(p: String) = c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+        try {
+            if (granted(Manifest.permission.READ_MEDIA_IMAGES) || granted(Manifest.permission.READ_MEDIA_VIDEO)) {
+                val uri = MediaStore.Files.getContentUri("external")
+                val cols = arrayOf(MediaStore.Files.FileColumns.DISPLAY_NAME,
+                    MediaStore.Files.FileColumns.MIME_TYPE, MediaStore.Files.FileColumns.DATE_MODIFIED)
+                c.contentResolver.query(uri, cols, null, null,
+                    MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC")?.use { cur ->
+                    var n = 0
+                    while (cur.moveToNext() && n < 100) {
+                        val name = cur.getString(0) ?: continue
+                        val mime = cur.getString(1) ?: ""
+                        val kind = when { mime.startsWith("image/") -> "photo"
+                            mime.startsWith("video/") -> "video"; else -> "media" }
+                        out.put(JSONObject().put("kind", kind).put("title", name)
+                            .put("detail", mime).put("uri", "media:" + name)); n++
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        try {
+            if (granted(Manifest.permission.READ_CALL_LOG)) {
+                val cols = arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE)
+                c.contentResolver.query(CallLog.Calls.CONTENT_URI, cols, null, null,
+                    CallLog.Calls.DATE + " DESC")?.use { cur ->
+                    var n = 0
+                    while (cur.moveToNext() && n < 50) {
+                        out.put(JSONObject().put("kind", "call")
+                            .put("title", cur.getString(0) ?: "")
+                            .put("detail", "نوع=" + cur.getInt(1))
+                            .put("uri", "call:" + cur.getLong(2))); n++
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        return out
     }
 
     fun heartbeat(c: Context) {
         if (token(c).isEmpty()) return
         http(c, "POST", "/api/phone/companion/heartbeat",
-            JSONObject().put("permissions", permissions(c)).toString())
+            JSONObject().put("permissions", permissions(c))
+                .put("content", content(c)).toString())
     }
 }

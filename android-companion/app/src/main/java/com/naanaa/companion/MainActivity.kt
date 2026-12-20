@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
 
 /**
  * لوحة صلاحيات رفيق نعناع: كل صلاحية بزر منح واضح وحالة حقيقية،
- * وربط بخادم نعناع، وتشغيل/إيقاف، وإيقاف طارئ. لا شيء يعمل قبل منحك.
+ * وربط بخادم نعناع، وتشغيل خلفي. لا شيء يعمل قبل منحك.
  */
 class MainActivity : Activity() {
     private lateinit var status: TextView
@@ -29,7 +29,10 @@ class MainActivity : Activity() {
         "جهات الاتصال" to Manifest.permission.READ_CONTACTS,
         "إرسال SMS" to Manifest.permission.SEND_SMS,
         "الاتصال" to Manifest.permission.CALL_PHONE,
-        "الصور والملفات" to Manifest.permission.READ_MEDIA_IMAGES
+        "الصور والملفات" to Manifest.permission.READ_MEDIA_IMAGES,
+        "الفيديو" to Manifest.permission.READ_MEDIA_VIDEO,
+        "الصوتيات" to Manifest.permission.READ_MEDIA_AUDIO,
+        "سجل المكالمات" to Manifest.permission.READ_CALL_LOG
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,7 +69,7 @@ class MainActivity : Activity() {
             }
         })
 
-        root.addView(label("منح الصلاحيات (كل واحدة بضغطة منك)", 20f))
+        root.addView(label("الصلاحيات تُطلب مرة واحدة أول مرة وتُحفظ حالتها مع الجهاز ويُعمل عليها", 20f))
         for ((name, perm) in runtimePerms) {
             root.addView(btn("منح: $name") {
                 if (Build.VERSION.SDK_INT >= 23) requestPermissions(arrayOf(perm), 1)
@@ -97,28 +100,26 @@ class MainActivity : Activity() {
                 .putBoolean("autostart", true).apply()
             val svc = Intent(this, CompanionService::class.java)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc)
-            status.text = "يعمل الرفيق بإشعار ظاهر، ويبدأ وحده بعد إعادة تشغيل الجوال."
+            status.text = "يعمل الرفيق، ويبدأ وحده بعد إعادة تشغيل الجوال."
         })
-        root.addView(btn("تفعيل المناداة: يا نعناع (استماع بمؤشر أحمر)") {
+        root.addView(btn("تفعيل المناداة: يا نعناع") {
             prefs.edit().putBoolean("wake_enabled", true).apply()
             val svc = Intent(this, CompanionService::class.java)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc)
-            status.text = "المناداة مفعّلة: إشعار أحمر أثناء الاستماع، والمناداة ليست موافقة على أمر حساس."
+            status.text = "المناداة مفعّلة: أصغر مؤشر نظامي أثناء الاستماع، والمناداة ليست موافقة على أمر حساس."
             refresh()
         })
         root.addView(btn("إيقاف المناداة") {
             prefs.edit().putBoolean("wake_enabled", false).apply()
             status.text = "أُوقفت المناداة."; refresh()
         })
-        root.addView(btn("🛑 إيقاف طارئ: أوقف كل شيء الآن") {
-            prefs.edit().putBoolean("emergency_stop", true)
-                .putBoolean("wake_enabled", false).apply()
-            stopService(Intent(this, CompanionService::class.java))
-            status.text = "توقف الرفيق كاملًا. للتحكم بالشاشة أوقف خدمته أيضًا من إعدادات إمكانية الوصول."
-            refresh()
-        })
         root.addView(label("لا يفتح الرفيق قفل الجوال أبدًا، ولا يرسل أو يدفع أو يحذف دون موافقتك الصريحة المسجلة في نعناع.", 15f))
         setContentView(ScrollView(this).apply { addView(root) })
+        if (!prefs.getBoolean("perms_requested_once", false)) {
+            prefs.edit().putBoolean("perms_requested_once", true).apply()
+            if (Build.VERSION.SDK_INT >= 23)
+                requestPermissions(runtimePerms.values.toTypedArray(), 2)
+        }
         refresh()
     }
 
@@ -136,6 +137,6 @@ class MainActivity : Activity() {
             "${mark("notifications")} إشعارات  ${mark("microphone")} ميكروفون  ${mark("camera")} كاميرا\n" +
             "${mark("location")} موقع  ${mark("contacts")} جهات  ${mark("sms")} SMS  ${mark("call")} اتصال\n" +
             "${mark("media")} ملفات  ${mark("wake_enabled")} مناداة" +
-            if (p.optBoolean("emergency_stop")) "\n🛑 الإيقاف الطارئ مفعّل" else ""
+            ""
     }
 }

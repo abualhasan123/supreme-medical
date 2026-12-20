@@ -20,12 +20,12 @@ OUT=build-manual; rm -rf "$OUT"; mkdir -p "$OUT/res" "$OUT/classes" "$OUT/dex"
 "$BT/d8" --lib "$AJAR" --min-api 26 --output "$OUT/dex" "$OUT/classes.jar" "$STDLIB"
 (cd "$OUT/dex" && zip -q ../unsigned.apk classes.dex)
 "$BT/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
-if [ ! -f "$OUT/debug.keystore" ]; then
-  keytool -genkeypair -keystore "$OUT/debug.keystore" -storepass android \
+if [ ! -f "naanaa-signing.keystore" ]; then
+  keytool -genkeypair -keystore "naanaa-signing.keystore" -storepass android \
     -keypass android -alias naanaa -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=Naanaa Companion,O=AbuAlhassan" >/dev/null 2>&1
 fi
-"$BT/apksigner" sign --ks "$OUT/debug.keystore" --ks-pass pass:android \
+"$BT/apksigner" sign --ks "naanaa-signing.keystore" --ks-pass pass:android \
   --key-pass pass:android --out naanaa-companion.apk "$OUT/aligned.apk"
 "$BT/apksigner" verify naanaa-companion.apk
 echo "APK جاهز: $(pwd)/naanaa-companion.apk"

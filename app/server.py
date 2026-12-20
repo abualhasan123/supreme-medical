@@ -36,7 +36,7 @@ def analyze(text, kind="text", revision="", learning=None):
     return core.analysis_with_outputs(text, kind, revision, learning)
 
 def learning_list(c):
-    try: return [r["body"] for r in c.execute("SELECT body FROM learning ORDER BY updated DESC LIMIT 20")]
+    try: return [r["body"] for r in c.execute("SELECT body FROM learning WHERE COALESCE(status,'saved')='saved' ORDER BY updated DESC LIMIT 20")]
     except Exception: return []
 
 def remember(c, body, device="agent"):
@@ -54,6 +54,25 @@ def phone_log(c, action, detail, ok):
     c.execute("INSERT INTO phone_log(id,action,detail,ok,created) VALUES(?,?,?,?,?)",
               (str(uuid.uuid4()),action,str(detail)[:1000],1 if ok else 0,now()))
 
+def leader_log(c,action,detail):
+    c.execute("INSERT INTO leader_log(id,action,detail,created) VALUES(?,?,?,?)",(str(uuid.uuid4()),action,str(detail)[:1000],now()))
+def device_public(r):
+    d=dict(r); d.pop("leader_hash",None); d.pop("fingerprint",None)
+    try: d["permissions"]=json.loads(d.get("permissions") or "{}")
+    except Exception: d["permissions"]={}
+    d["online"]=bool(d.get("last_seen") and now()-d["last_seen"]<120)
+    return d
+def ingest_content(c,device_id,items):
+    n=0
+    for it in (items or [])[:200]:
+        if not isinstance(it,dict): continue
+        kind=str(it.get("kind","media"))[:30]
+        if kind not in ("photo","video","media","call","notification","whatsapp","file","shortcut"): kind="media"
+        title=str(it.get("title",""))[:300]; uri=str(it.get("uri",""))[:1000]
+        if not title and not uri: continue
+        c.execute("INSERT INTO device_content(id,device_id,kind,title,detail,uri,created,updated) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(device_id,kind,uri,title) DO UPDATE SET detail=excluded.detail,updated=excluded.updated",
+                  (str(uuid.uuid4()),device_id,kind,title,str(it.get("detail",""))[:1000],uri,now(),now())); n+=1
+    return n
 def wake_word(c):
     r=c.execute("SELECT v FROM settings WHERE k='wake_word'").fetchone()
     return (r[0] if r and r[0] else os.environ.get("NAANAA_WAKE_WORD","").strip() or phone.DEFAULT_WAKE)
@@ -149,8 +168,12 @@ def db():
     CREATE TABLE IF NOT EXISTS phone_actions(id TEXT PRIMARY KEY,op TEXT,text TEXT,status TEXT,detail TEXT,screen_text TEXT,created INTEGER,updated INTEGER);
     CREATE TABLE IF NOT EXISTS phone_log(id TEXT PRIMARY KEY,action TEXT,detail TEXT,ok INTEGER,created INTEGER);
     CREATE TABLE IF NOT EXISTS code_runs(id TEXT PRIMARY KEY,project TEXT,path TEXT,kind TEXT,ok INTEGER,detail TEXT,created INTEGER);
+    CREATE TABLE IF NOT EXISTS invites(id TEXT PRIMARY KEY,code_hash TEXT UNIQUE,label TEXT,role TEXT DEFAULT 'team',expires INTEGER,used_by TEXT,created INTEGER);
+    CREATE TABLE IF NOT EXISTS device_content(id TEXT PRIMARY KEY,device_id TEXT,kind TEXT,title TEXT,detail TEXT,uri TEXT,created INTEGER,updated INTEGER,UNIQUE(device_id,kind,uri,title));
+    CREATE TABLE IF NOT EXISTS leader_log(id TEXT PRIMARY KEY,action TEXT,detail TEXT,created INTEGER);
+    CREATE TABLE IF NOT EXISTS device_shortcuts(id TEXT PRIMARY KEY,device_id TEXT,label TEXT,url TEXT,kind TEXT,created INTEGER);
     """)
-    for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"}}.items():
+    for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"},"devices":{"role":"TEXT DEFAULT 'owner'","restricted":"INTEGER DEFAULT 0","permissions":"TEXT","perms_saved_at":"INTEGER","invite_id":"TEXT"}}.items():
         have={r[1] for r in c.execute(f"PRAGMA table_info({table})")}
         for col,typ in cols.items():
             if col not in have: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
@@ -167,6 +190,54 @@ def db():
 def event(c, op_id, entity, eid, action, payload, device):
     c.execute("INSERT OR IGNORE INTO events(op_id,entity,entity_id,action,payload,device_id,created) VALUES(?,?,?,?,?,?,?)",
               (op_id or str(uuid.uuid4()), entity, eid, action, json.dumps(payload, ensure_ascii=False), device, now()))
+
+
+def direct_chat(c,dev,msg,confirm):
+    """Direct text/voice command execution from chat; sensitive only with confirm."""
+    t=msg.strip(); low=t
+    def out(reply,page=None,action=None,needs=False):
+        return {"reply":reply,"provider":"direct","attempts":[],"executed":not needs,
+                "needs_approval":needs,"shortcut":{"page":page,"label":action} if page else None,
+                "honesty":"نُفذ مباشرة من الدردشة" if not needs else "خطوة حساسة بانتظار موافقتك الصريحة"}
+    sensitive_words=("انشر","أرسل واتساب","ادفع","احذف","اطرد","موقعي","كاميرا","اتصل","رسالة sms")
+    # phone commands first
+    parsed=phone.parse_command(t)
+    if parsed:
+        res=run_phone_command(c,t,confirm); c.commit()
+        if res.get("error")=="approval_required":
+            return out("هذا أمر حساس: "+res.get("detail","")+" اضغط «موافق ونفّذ» في الدردشة.","phone","الجوال",True)
+        return out(("✅ نُفذ: " if res.get("ok") else "تعذر: ")+str(res.get("detail") or res.get("error") or res),"phone","الجوال")
+    if any(w in low for w in ("تصميم","صمم","إعلان")):
+        res=studio.make_design({"title":t[:80],"subtitle":"مكتب آفاق الإنجاز العقاري","footer":"🌿 بصمة نعناع"},UPLOADS)
+        return out("✅ صممت لك مباشرة. "+str(res.get("detail") or res.get("file") or ""),"studio","الاستوديو")
+    if any(w in low for w in ("فيديو","ريلز","مونتاج")):
+        res=studio.make_video({"topic":t,"orientation":"vertical","seconds":60,"music":True},UPLOADS)
+        return out("✅ جهزت الفيديو/المعاينة مباشرة. "+str(res.get("detail") or res.get("file") or ""),"studio","الاستوديو")
+    if low.startswith(("تذكر","احفظ معلومة","تعلم")):
+        body=t.split(":",1)[-1].strip() or t
+        remember(c,body,dev["id"]); c.commit()
+        return out("✅ حفظتها في ذاكرتي المعتمدة، ويمكنك حذفها من التعلم.","learn","التعلم")
+    if any(w in low for w in ("الأجهزة","الفريق","النسخ")):
+        if not dev["leader"]: return out("الأجهزة والفريق يظهران للقائد فقط.","devices","الأجهزة")
+        rows=c.execute("SELECT name,leader,restricted,deleted FROM devices ORDER BY leader DESC,created").fetchall()
+        return out("النسخ داخل نعناع:\n"+"\n".join(("👑 " if x["leader"] else "• ")+x["name"]+(" (مقيد)" if x["restricted"] else "")+(" (مطرود)" if x["deleted"] else "") for x in rows),"devices","الأجهزة والفريق")
+    if any(w in low for w in ("مهامي","المهام")):
+        rows=c.execute("SELECT title,status FROM tasks ORDER BY updated DESC LIMIT 10").fetchall()
+        return out("مهامك:\n"+("\n".join("• "+x["title"]+" — "+x["status"] for x in rows) or "لا مهام بعد."),"tasks","المهام")
+    if any(w in low for w in ("مسودة","منشور")):
+        did=str(uuid.uuid4()); c.execute("INSERT INTO drafts VALUES(?,?,?,?,?,?,?,?)",(did,"tiktok",t[:80],t,"","draft",now(),now())); c.commit()
+        return out("✅ حفظت مسودة سوشيال، ولا نشر دون موافقتك.","brain","المسودات")
+    if any(w in low for w in sensitive_words) and not confirm:
+        return out("هذه خطوة حساسة، لم أنفذها بعد. اضغط «موافق ونفّذ» إن أردتها.",None,None,True)
+    # default: create analyzed task with 5 outputs, ready in chat/tasks
+    tid=str(uuid.uuid4()); analysis_obj=analyze(t,learning=learning_list(c)); aj=json.dumps(analysis_obj,ensure_ascii=False)
+    c.execute("INSERT INTO tasks(id,title,status,device_id,created,updated,kind,analysis,source) VALUES(?,?,?,?,?,?,?,?,?)",(tid,t[:500],"awaiting_approval",dev["id"],now(),now(),"text",aj,"chat"))
+    propose_tools(c,analysis_obj["category"]); c.commit()
+    outs=analysis_obj.get("outputs") or []
+    return {"reply":"فهمت وحللت وجهزت "+str(len(outs))+" عروض/طرق جاهزة في الدردشة والمهام.\n"+str(analysis_obj.get("summary","")),
+            "provider":"direct","attempts":[],"executed":True,"needs_approval":False,
+            "shortcut":{"page":"tasks","label":"المهام والعروض"},"task_id":tid,"analysis":analysis_obj,
+            "honesty":"تحليل وتجهيز مباشر؛ التنفيذ الخارجي/الحساس بموافقتك"}
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -227,8 +298,27 @@ class H(BaseHTTPRequestHandler):
         if p=="/api/me": return self.send_json({"email":sess["email"],"device":dict(dev),"leader":bool(dev["leader"])})
         if p=="/api/devices":
             if not dev["leader"]: return self.send_json({"error":"leader_only"},403)
-            rows=[dict(r) for r in c.execute("SELECT id,name,ua,leader,deleted,created,last_seen FROM devices ORDER BY created")]
-            return self.send_json({"count":len([r for r in rows if not r["deleted"]]),"devices":rows})
+            rows=[device_public(r) for r in c.execute("SELECT * FROM devices ORDER BY leader DESC,created")]
+            for r in rows:
+                r["content_count"]=c.execute("SELECT COUNT(*) FROM device_content WHERE device_id=?",(r["id"],)).fetchone()[0]
+                r["shortcuts"]=[dict(x) for x in c.execute("SELECT * FROM device_shortcuts WHERE device_id=? ORDER BY created",(r["id"],))]
+            return self.send_json({"count":len([r for r in rows if not r["deleted"]]),"devices":rows,
+              "invites":[dict(r) for r in c.execute("SELECT id,label,role,expires,used_by,created FROM invites ORDER BY created DESC LIMIT 20")],
+              "leader_log":[dict(r) for r in c.execute("SELECT * FROM leader_log ORDER BY created DESC LIMIT 50")],
+              "honesty":"المشاركة داخل نعناع فقط. تصفح عضوية جهاز آخر يعرض فقط ما زامنه الرفيق ضمن الصلاحيات الممنوحة على ذلك الجهاز؛ لا تجاوز لقفل الشاشة."})
+        if p=="/api/devices/content":
+            if not dev["leader"]: return self.send_json({"error":"leader_only"},403)
+            did=q.get("device_id",[""])[0]; kind=q.get("kind",[""])[0]; qq=q.get("q",[""])[0]
+            sql="SELECT * FROM device_content WHERE device_id=?"; args=[did]
+            if kind: sql+=" AND kind=?"; args.append(kind)
+            if qq: sql+=" AND (title LIKE ? OR detail LIKE ?)"; args += ["%"+qq+"%","%"+qq+"%"]
+            sql+=" ORDER BY updated DESC LIMIT 200"
+            leader_log(c,"browse_device",f"تصفح القائد محتوى جهاز {did} نوع={kind or 'الكل'}"); c.commit()
+            return self.send_json({"items":[dict(r) for r in c.execute(sql,args)]})
+        if p=="/api/devices/shortcuts":
+            did=q.get("device_id",[dev["id"]])[0]
+            if did!=dev["id"] and not dev["leader"]: return self.send_json({"error":"leader_only"},403)
+            return self.send_json({"shortcuts":[dict(r) for r in c.execute("SELECT * FROM device_shortcuts WHERE device_id=? ORDER BY created",(did,))]})
         if p=="/api/stats": return self.send_json({"tasks":c.execute("SELECT COUNT(*) FROM tasks").fetchone()[0],"learning":c.execute("SELECT COUNT(*) FROM learning").fetchone()[0],"messages":c.execute("SELECT COUNT(*) FROM messages").fetchone()[0],"devices":c.execute("SELECT COUNT(*) FROM devices WHERE deleted=0").fetchone()[0],"saved":c.execute("SELECT COUNT(*) FROM saved_outputs").fetchone()[0],"tool_proposals":c.execute("SELECT COUNT(*) FROM tool_proposals WHERE status='proposed'").fetchone()[0]})
         if p=="/api/tasks": return self.send_json({"tasks":attach_output_states(c,c.execute("SELECT * FROM tasks ORDER BY updated DESC").fetchall())})
         if p=="/api/learning": return self.send_json({"learning":[dict(r) for r in c.execute("SELECT * FROM learning ORDER BY updated DESC")]})
@@ -367,6 +457,12 @@ class H(BaseHTTPRequestHandler):
                 c.execute("INSERT INTO tasks(id,title,status,device_id,created,updated,kind,analysis,source) VALUES(?,?,?,?,?,?,?,?,?)",(tid,title,"awaiting_approval","assistant",now(),now(),"text",analysis,"assistant"))
                 event(c,None,"task",tid,"create",{"title":title,"source":"assistant"},"assistant"); c.commit()
                 return self.send_json({"ok":True,"id":tid,"status":"awaiting_approval","analysis":json.loads(analysis)})
+            if p=="/api/bridge/memory":
+                body=str(data.get("body","")).strip()[:2000]
+                if not body: return self.send_json({"error":"empty_memory"},400)
+                lid=str(uuid.uuid4())
+                c.execute("INSERT INTO learning(id,body,device_id,created,updated,status) VALUES(?,?,?,?,?,'proposed')",(lid,body,"assistant",now(),now()))
+                c.commit(); return self.send_json({"ok":True,"id":lid,"status":"proposed","detail":"اقتراح ذاكرة من نعناع المساعد بانتظار موافقة أبو الحسن؛ لا أثر له قبل الاعتماد."})
             if p.startswith("/api/bridge/tasks/") and p.endswith("/result"):
                 tid=p.split("/")[4]; st=str(data.get("status","in_progress"))[:40]
                 c.execute("UPDATE tasks SET status=?,result=?,updated=? WHERE id=?",(st,str(data.get("result",""))[:10000],now(),tid)); c.commit()
@@ -375,16 +471,23 @@ class H(BaseHTTPRequestHandler):
         if p=="/api/login":
             email=str(data.get("email","")).strip().lower(); fp=str(data.get("fingerprint","")).strip(); name=str(data.get("device_name","جهاز")).strip()[:80] or "جهاز"
             if not ALLOWED_EMAIL: return self.send_json({"error":"email_not_configured"},503)
-            if email!=ALLOWED_EMAIL or not fp: return self.send_json({"error":"invalid_email"},401)
+            invite=None; icode=str(data.get("invite_code","")).strip()
+            if icode:
+                invite=c.execute("SELECT * FROM invites WHERE code_hash=? AND expires>? AND used_by IS NULL",(digest(icode),now())).fetchone()
+                if not invite: return self.send_json({"error":"invalid_invite"},401)
+            if (email!=ALLOWED_EMAIL and not invite) or not fp: return self.send_json({"error":"invalid_email"},401)
             dev=c.execute("SELECT * FROM devices WHERE fingerprint=?",(fp,)).fetchone(); leader_token=None
             if not dev:
                 first=c.execute("SELECT COUNT(*) n FROM devices WHERE deleted=0").fetchone()["n"]==0
                 did=str(uuid.uuid4())
                 if first:
                     leader_token=secrets.token_urlsafe(32)
-                    c.execute("INSERT INTO devices VALUES(?,?,?,?,1,?,0,?,?)",(did,fp,name,self.headers.get("User-Agent",""),digest(leader_token),now(),now()))
+                    c.execute("INSERT INTO devices(id,fingerprint,name,ua,leader,leader_hash,deleted,created,last_seen,role) VALUES(?,?,?,?,1,?,0,?,?,?)",(did,fp,name,self.headers.get("User-Agent",""),digest(leader_token),now(),now(),"leader"))
                 else:
-                    c.execute("INSERT INTO devices VALUES(?,?,?,?,0,NULL,0,?,?)",(did,fp,name,self.headers.get("User-Agent",""),now(),now()))
+                    c.execute("INSERT INTO devices(id,fingerprint,name,ua,leader,leader_hash,deleted,created,last_seen,role,invite_id) VALUES(?,?,?,?,0,NULL,0,?,?,?,?)",(did,fp,name,self.headers.get("User-Agent",""),now(),now(),(invite["role"] if invite else "owner"),(invite["id"] if invite else None)))
+                    if invite:
+                        c.execute("UPDATE invites SET used_by=? WHERE id=?",(did,invite["id"]))
+                        leader_log(c,"invite_joined",f"انضم جهاز {name} بدعوة {invite['label']}")
                 dev=c.execute("SELECT * FROM devices WHERE id=?",(did,)).fetchone()
             elif dev["deleted"]: return self.send_json({"error":"device_deleted"},403)
             else: c.execute("UPDATE devices SET name=?,last_seen=? WHERE id=?",(name,now(),dev["id"]))
@@ -393,6 +496,35 @@ class H(BaseHTTPRequestHandler):
         a=self.require(c)
         if not a: return
         sess,dev=a
+        if dev["restricted"] and not dev["leader"] and p not in ("/api/phone/companion/heartbeat","/api/phone/notifications","/api/devices/content/ingest"):
+            return self.send_json({"error":"device_restricted","detail":"هذا الجهاز مقيد من القائد داخل نعناع"},403)
+        if p=="/api/devices/invite":
+            if not dev["leader"]: return self.send_json({"error":"leader_only"},403)
+            code=secrets.token_urlsafe(9); iid=str(uuid.uuid4())
+            c.execute("INSERT INTO invites(id,code_hash,label,role,expires,created) VALUES(?,?,?,?,?,?)",(iid,digest(code),str(data.get("label","عضو فريق"))[:80],str(data.get("role","team"))[:20],now()+7*86400,now()))
+            leader_log(c,"invite_created",f"دعوة داخل نعناع: {str(data.get('label','عضو فريق'))[:80]}"); c.commit()
+            return self.send_json({"ok":True,"invite_code":code,"expires_in":7*86400,"detail":"شارك الرمز داخل نعناع/مع فريقك فقط؛ صالح 7 أيام ولمرة واحدة."})
+        if p=="/api/devices/restrict":
+            if not dev["leader"]: return self.send_json({"error":"leader_only"},403)
+            target=data.get("device_id")
+            if target==dev["id"]: return self.send_json({"error":"cannot_restrict_leader"},400)
+            val=1 if data.get("restricted") else 0
+            c.execute("UPDATE devices SET restricted=? WHERE id=?",(val,target))
+            leader_log(c,"restrict" if val else "unrestrict",f"جهاز {target}"); c.commit()
+            return self.send_json({"ok":True,"restricted":bool(val)})
+        if p=="/api/devices/shortcuts":
+            did=str(data.get("device_id") or dev["id"])
+            if did!=dev["id"] and not dev["leader"]: return self.send_json({"error":"leader_only"},403)
+            if data.get("action")=="delete":
+                c.execute("DELETE FROM device_shortcuts WHERE id=? AND device_id=?",(data.get("id"),did)); c.commit(); return self.send_json({"ok":True})
+            label=str(data.get("label","")).strip()[:80]; url=str(data.get("url","")).strip()[:1000]
+            if not label or not url.startswith(("https://","http://")): return self.send_json({"error":"bad_shortcut"},400)
+            sid=str(uuid.uuid4()); c.execute("INSERT INTO device_shortcuts VALUES(?,?,?,?,?,?)",(sid,did,label,url,str(data.get("kind","social"))[:30],now()))
+            if dev["leader"]: leader_log(c,"shortcut_added",f"{label} على جهاز {did}")
+            c.commit(); return self.send_json({"ok":True,"id":sid})
+        if p=="/api/devices/content/ingest":
+            n=ingest_content(c,dev["id"],data.get("items")); c.execute("UPDATE devices SET last_seen=? WHERE id=?",(now(),dev["id"])); c.commit()
+            return self.send_json({"ok":True,"ingested":n})
         if p=="/api/devices/delete":
             if not dev["leader"]: return self.send_json({"error":"leader_only"},403)
             lt=str(data.get("leader_token",""))
@@ -467,12 +599,18 @@ class H(BaseHTTPRequestHandler):
             if isinstance(perms,dict):
                 c.execute("INSERT OR REPLACE INTO settings VALUES('companion_permissions',?)",
                           (json.dumps(perms,ensure_ascii=False),))
+                # الصلاحيات تُطلب مرة واحدة أول مرة وتُحفظ حالتها مع الجهاز ويُعمل عليها.
+                c.execute("UPDATE devices SET permissions=?,perms_saved_at=COALESCE(perms_saved_at,?),last_seen=? WHERE id=?",
+                          (json.dumps(perms,ensure_ascii=False),now(),now(),dev["id"]))
+            n=ingest_content(c,dev["id"],data.get("content"))
             c.commit()
-            return self.send_json({"ok":True,"accessibility":companion_status(c)})
+            return self.send_json({"ok":True,"ingested":n,"restricted":bool(dev["restricted"]),"accessibility":companion_status(c)})
         if p=="/api/phone/notifications":
             app=str(data.get("app",""))[:120]; title=str(data.get("title",""))[:200]
             text=str(data.get("text",""))[:1000]
-            phone_log(c,"notification",f"{app}: {title} {text}"[:500],True); c.commit()
+            phone_log(c,"notification",f"{app}: {title} {text}"[:500],True)
+            ingest_content(c,dev["id"],[{"kind":"whatsapp" if "whatsapp" in app.lower() else "notification","title":title or app,"detail":text,"uri":app+":"+title}])
+            c.commit()
             return self.send_json({"ok":True,"detail":"سُجل الإشعار في نعناع؛ لا رد تلقائي"})
         if p.startswith("/api/phone/actions/") and p.endswith("/complete"):
             aid=p.split("/")[4]
@@ -506,7 +644,9 @@ class H(BaseHTTPRequestHandler):
         if p=="/api/chat":
             msg=str(data.get("message","")).strip()[:8000]
             if not msg: return self.send_json({"error":"empty_message"},400)
-            memory=[r["body"] for r in c.execute("SELECT body FROM learning ORDER BY updated DESC LIMIT 20")]
+            if data.get("direct",True):
+                return self.send_json(direct_chat(c,dev,msg,bool(data.get("confirm"))))
+            memory=[r["body"] for r in c.execute("SELECT body FROM learning WHERE COALESCE(status,'saved')='saved' ORDER BY updated DESC LIMIT 20")]
             reply,provider,attempts=core.chat(msg,memory)
             return self.send_json({"reply":reply,"provider":provider,"attempts":attempts,
                 "honesty":"رد نموذج فعلي" if provider!="local" else "وضع محلي دون نموذج مرتبط: تجهيز وطرق، لا تنفيذ مدّعى"})
@@ -582,7 +722,11 @@ class H(BaseHTTPRequestHandler):
                 c.execute(f"DELETE FROM {table} WHERE id=?",(eid,))
                 c.execute("DELETE FROM work_outputs WHERE entity=? AND entity_id=?",(entity,eid))
                 event(c,None,entity,eid,"delete",{},dev["id"]); c.commit(); return self.send_json({"ok":True})
-            if entity=="learning": return self.send_json({"error":"unsupported"},400)
+            if entity=="learning":
+                if action=="approve":
+                    c.execute("UPDATE learning SET status='saved',updated=? WHERE id=?",(now(),eid)); c.commit()
+                    return self.send_json({"ok":True,"status":"saved"})
+                return self.send_json({"error":"unsupported"},400)
             if not row: return self.send_json({"error":"not_found"},404)
             def current_outputs():
                 try: a=json.loads(row["analysis"] or "{}")
