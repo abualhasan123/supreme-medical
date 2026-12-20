@@ -201,7 +201,7 @@ class H(BaseHTTPRequestHandler):
             return self.send_json({"tools":core.tool_needs_status(),
                 "proposals":[dict(r) for r in c.execute("SELECT * FROM tool_proposals ORDER BY created DESC")],
                 "log":[dict(r) for r in c.execute("SELECT * FROM dev_log ORDER BY created DESC LIMIT 50")],
-                "honesty":"اقتراحات فقط؛ لا تثبيت أداة إلا بعد موافقتك الصريحة، ومن قائمة آمنة محددة."})
+                "honesty":"حزم مفتوحة المصدر من قائمة ثابتة، بحالة وترخيص ومصدر حقيقي. التثبيت الكامل والتحديث الأسبوعي تلقائي بعد موافقتك، والاختياري فشله لا يكسر نعناع."})
         if p=="/api/sync":
             since=int(q.get("since",["0"])[0]); rows=[]
             for r in c.execute("SELECT * FROM events WHERE seq>? ORDER BY seq LIMIT 500",(since,)):

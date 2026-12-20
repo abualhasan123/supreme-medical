@@ -118,7 +118,7 @@ async function loadSaved(){let el=document.getElementById('savedList');if(!el)re
 async function loadDev(){let el=document.getElementById('devStatus');if(!el)return;
  try{let d=await api('/api/dev/status');
  let h='<p class="small">'+esc(d.honesty)+'</p><h3>الأدوات والاحتياجات</h3>'+
-  d.tools.map(t=>'<div class="row"><span><b>'+esc(t.name)+'</b><br><span class="small">'+esc(t.why)+'</span></span><span class="pill">'+esc(t.state)+'</span></div>').join('');
+  d.tools.map(t=>'<div class="row"><span><b>'+esc(t.name)+'</b><br><span class="small">'+esc(t.why)+'<br>الترخيص: '+esc(t.license||'—')+'<br>المصدر: '+esc(t.source||'—')+(t.version?'<br>النسخة: '+esc(t.version):'')+'</span></span><span class="pill">'+esc(t.state)+'</span></div>').join('');
  h+='<h3>اقتراحات بانتظار موافقتك</h3>'+(d.proposals.length?d.proposals.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> <span class="pill">'+esc(x.status)+'</span><p class="small">'+esc(x.why)+(x.result?' — '+esc(x.result):'')+'</p>'+
   (x.status==='proposed'?'<button onclick="devAct(\''+x.id+'\',\'approve_install\')">✅ أوافق على التثبيت</button><button class="danger" onclick="devAct(\''+x.id+'\',\'reject\')">رفض</button>':'')+'</div>').join(''):'لا اقتراحات بعد.');
  h+='<h3>سجل التطوير الذاتي</h3>'+(d.log.length?d.log.map(x=>'<div class="row"><span>'+esc(x.detail)+'</span><span class="small">'+new Date(x.created*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا سجل بعد.');

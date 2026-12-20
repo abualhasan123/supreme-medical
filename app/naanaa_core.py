@@ -5,8 +5,10 @@ Truthful states: every adapter reports configured/reachable separately.
 Nothing here publishes, sends, buys, or registers anything by itself;
 external actions require explicit approval flags at the server layer.
 """
-import json, math, os, re, shutil, subprocess, urllib.request, urllib.error
+import json, math, os, re, shutil, subprocess, sys, urllib.request, urllib.error
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import packages as pkgcat
 
 PERSONA = """أنت «نعناع»، وكيل أبو الحسن محمد صالح محمد شريف الشخصي المتكامل.
 تتكلم بالعربية فقط، بأسلوب مباشر عملي قريب من أسلوبه: فعل قبل كلام، دون حشو، ودون أسئلة كثيرة عندما يكون التوجيه واضحًا.
@@ -597,48 +599,12 @@ def analysis_with_outputs(text, kind="text", revision="", learning=None):
             "revision": revision or "",
             "honesty": "جهزت 5 نسخ محليًا من بيانات طلبك فقط؛ لم أخترع سعرًا أو شارعًا أو خدمات، ولا نشر/إرسال دون اعتمادك."}
 
-# ---------- Tool needs / self-development (approval-gated, allowlist only) ----------
-TOOL_CATALOG = {
-    "ffmpeg": {"name": "FFmpeg (رندر فيديو)", "check": "ffmpeg",
-               "install": {"termux": ["pkg", "install", "-y", "ffmpeg"],
-                           "debian": ["apt-get", "install", "-y", "ffmpeg"]},
-               "why": "رندر الفيديو محليًا على الجهاز"},
-    "faster-whisper": {"name": "faster-whisper (نسخ صوتي)", "check": None,
-                       "install": {"pip": ["python3", "-m", "pip", "install", "faster-whisper"]},
-                       "why": "نسخ رسائلك الصوتية وتوليد العروض منها"},
-    "ollama-qwen": {"name": "Ollama + Qwen (ذكاء محلي)", "check": "ollama",
-                    "install": {}, "why": "ذكاء أقوى محليًا دون مفاتيح؛ التثبيت يدوي على Windows غالبًا"},
-}
+# ---------- Tool needs / packages (allowlist, license + real state) ----------
+TOOL_CATALOG = pkgcat.CATALOG
 
 def tool_needs_status():
-    rows = []
-    for tid, spec in TOOL_CATALOG.items():
-        installed = bool(shutil.which(spec["check"])) if spec["check"] else stt_status()["configured"]
-        rows.append({"id": tid, "name": spec["name"], "why": spec["why"],
-                     "installed": installed,
-                     "state": "مثبت/يعمل" if installed else "غير مثبت — يقترح وينتظر موافقتك",
-                     "installable": bool(spec["install"])})
-    return rows
+    return pkgcat.status()
 
 def install_tool(tool_id):
-    """Install ONLY allowlisted tools, ONLY called after explicit approval.
-    Returns honest result; never runs arbitrary commands."""
-    spec = TOOL_CATALOG.get(tool_id)
-    if not spec: return {"ok": False, "detail": "أداة غير معروفة في القائمة الآمنة"}
-    if env("NAANAA_DISABLE_INSTALL") == "1":
-        return {"ok": False, "detail": "التثبيت معطّل بمتغير البيئة NAANAA_DISABLE_INSTALL"}
-    if spec["check"] and shutil.which(spec["check"]):
-        return {"ok": True, "detail": "الأداة مثبتة أصلًا"}
-    cmd = None
-    if shutil.which("pkg") and "termux" in spec["install"]: cmd = spec["install"]["termux"]
-    elif shutil.which("apt-get") and "debian" in spec["install"]: cmd = spec["install"]["debian"]
-    elif "pip" in spec["install"]: cmd = spec["install"]["pip"]
-    if not cmd:
-        return {"ok": False, "detail": "لا أمر تثبيت آمن معروف لهذا الجهاز؛ التثبيت اليدوي مطلوب"}
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
-        ok = r.returncode == 0 and (not spec["check"] or bool(shutil.which(spec["check"])))
-        return {"ok": ok, "detail": ("ثبتت الأداة وتحقق وجودها" if ok else
-                f"حاولت التثبيت بالأمر الآمن ولم يكتمل (رمز {r.returncode})")}
-    except Exception as e:
-        return {"ok": False, "detail": f"تعذر التثبيت: {type(e).__name__}"}
+    """Install ONLY allowlisted packages; server layer gates explicit approval."""
+    return pkgcat.install_one(tool_id)

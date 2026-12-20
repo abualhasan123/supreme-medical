@@ -4,12 +4,19 @@ set -u
 REPO_URL="https://github.com/abualhasan123/supreme-medical.git"
 DIR="$HOME/naanaa"
 echo "🌿 تثبيت نعناع الكامل لمرة واحدة…"
+# تحديث كل الحزم السابقة + تثبيت الحزم المفتوحة المصدر الجديدة (قائمة ثابتة في packages.py)
 if command -v pkg >/dev/null 2>&1; then
-  pkg update -y >/dev/null 2>&1 || true
-  pkg install -y python git termux-api || echo "تنبيه: تعذر تثبيت بعض الأساسيات، أكمل بما هو موجود"
-  command -v ffmpeg >/dev/null 2>&1 || pkg install -y ffmpeg || echo "تنبيه: FFmpeg لم يثبت، نعناع يعمل بدونه"
+  pkg update -y || true
+  pkg upgrade -y || echo "تنبيه: تعذر تحديث بعض حزم Termux، أكمل بما هو موجود"
+  pkg install -y python git termux-api ffmpeg curl jq ripgrep imagemagick sqlite || echo "تنبيه: تعذر تثبيت بعض الحزم، نعناع يعمل بما ثبت"
 elif command -v apt-get >/dev/null 2>&1; then
-  sudo apt-get update -y && sudo apt-get install -y python3 git ffmpeg || true
+  sudo apt-get update -y && sudo apt-get install -y python3 git ffmpeg curl jq ripgrep imagemagick sqlite3 || true
+fi
+PYBIN="$(command -v python3 || command -v python)"
+if [ -n "$PYBIN" ]; then
+  "$PYBIN" -m pip install --upgrade Pillow yt-dlp || echo "تنبيه: تعذر Pillow/yt-dlp الآن، سيعاد في التحديث الدوري"
+  # faster-whisper اختياري: محاولة بمهلة لا تكسر التثبيت أبدًا
+  timeout 900 "$PYBIN" -m pip install --upgrade faster-whisper || echo "تنبيه: faster-whisper لم يثبت على هذا الجهاز، نعناع يعمل بدونه وسيعيد المحاولة دوريًا"
 fi
 if [ -d "$DIR/.git" ]; then git -C "$DIR" pull --ff-only || echo "تعذر السحب الآن، أكمل بالنسخة الموجودة"
 else git clone "$REPO_URL" "$DIR"; fi
@@ -26,6 +33,6 @@ if [ -f "$DIR/app/data/supervisor.pid" ] && kill -0 "\$(cat "$DIR/app/data/super
 EOF
 fi
 command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock
-echo "✅ اكتمل التثبيت. بعد اليوم: لا تحديث يدوي، نعناع يفحص GitHub كل 3 دقائق ويحدث ويعيد تشغيل نفسه."
+echo "✅ اكتمل التثبيت وتحديث كل الحزم. بعد اليوم: لا تحديث يدوي؛ الكود كل 3 دقائق والحزم أسبوعيًا تلقائيًا مع تسجيل وتراجع."
 echo "اترك Termux يعمل وافتح: http://localhost:8765"
 exec bash start.sh
