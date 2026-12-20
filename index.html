@@ -210,18 +210,20 @@ async function unlockInbox(){
   renderInbox();
 }
 function lockInbox(){$("inboxCard").style.display="none";$("lockCard").style.display="block";$("inboxList").innerHTML=""}
+function deleteItem(key,i){const a=store.get(key);a.splice(i,1);store.set(key,a);renderAll();if(key==="naanaa_messages")renderInbox()}
+function analyze(text){if(!text)return "رسالة صوتية: تحتاج نسخًا صوتيًا قبل التحليل الكامل.";const t=text;let kind="طلب عام";if(/فيديو|مونتاج|ريلز|تيك/.test(t))kind="إنتاج فيديو";else if(/عقار|أرض|مزرعة|استراحة|سعر/.test(t))kind="عقار";else if(/برمج|كود|موقع|تطبيق/.test(t))kind="برمجة";else if(/تسويق|إعلان|منشور/.test(t))kind="تسويق";return "تحليل نعناع: نوع الطلب "+kind+". طرق مقترحة: 1) تنفيذ مباشر بعد اعتمادك، 2) تجهيز مسودة للمراجعة، 3) تقسيمه لمراحل، 4) طلب معلومة ناقصة واحدة، 5) تعديل الطريقة قبل التنفيذ."}
 function renderInbox(){
   const items=store.get("naanaa_messages");
-  $("inboxList").innerHTML=items.length?items.map(m=>
+  $("inboxList").innerHTML=items.length?items.map((m,i)=>
     '<div class="item"><time>'+when(m.ts)+'</time>'+(m.text?esc(m.text):"رسالة صوتية")+
-    (m.audio?'<audio controls src="'+m.audio+'"></audio>':"")+"</div>").join("")
+    (m.audio?'<audio controls src="'+m.audio+'"></audio>':"")+"<p>"+esc(analyze(m.text))+"</p><button class=\"alt\" onclick=\"deleteItem('naanaa_messages',"+i+")\">حذف الرسالة</button></div>").join("")
     :"<p>لا رسائل في الوارد على هذا الجهاز بعد.</p>";
 }
 function renderAll(){
   const tasks=store.get("naanaa_tasks"),learn=store.get("naanaa_learning");
   $("taskCount").textContent=tasks.length?("عندك "+tasks.length+" مهمة محفوظة على هذا الجهاز."):"لا مهام محفوظة على هذا الجهاز بعد.";
-  $("taskList").innerHTML=tasks.length?tasks.map(t=>'<div class="item"><time>'+when(t.ts)+" · "+esc(t.state)+"</time>"+esc(t.text)+"</div>").join(""):"<p>لا مهام محفوظة بعد.</p>";
-  $("learnList").innerHTML=learn.length?learn.map(t=>'<div class="item"><time>'+when(t.ts)+"</time>"+esc(t.text)+"</div>").join(""):"";
+  $("taskList").innerHTML=tasks.length?tasks.map((t,i)=>'<div class="item"><time>'+when(t.ts)+" · "+esc(t.state)+"</time>"+esc(t.text)+"<br><button class=\"alt\" onclick=\"deleteItem('naanaa_tasks',"+i+")\">حذف المهمة</button></div>").join(""):"<p>لا مهام محفوظة بعد.</p>";
+  $("learnList").innerHTML=learn.length?learn.map((t,i)=>'<div class="item"><time>'+when(t.ts)+"</time>"+esc(t.text)+"<br><button class=\"alt\" onclick=\"deleteItem('naanaa_tasks',"+i+")\">حذف المهمة</button></div>").join(""):"";
 }
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e});
