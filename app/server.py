@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Naanaa local server: Python stdlib + SQLite. No paid dependencies."""
-import base64, hashlib, re, hmac, json, mimetypes, os, secrets, sqlite3, time, uuid
+import base64, hashlib, re, hmac, json, mimetypes, os, secrets, sqlite3, subprocess, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -16,6 +16,12 @@ INBOX_CODE = os.environ.get("NAANAA_INBOX_CODE", "")
 MAX_BODY = 24 * 1024 * 1024
 
 def now(): return int(time.time())
+def app_version():
+    try: return subprocess.run(["git","-C",str(ROOT.parent),"rev-parse","--short","HEAD"],capture_output=True,text=True,timeout=3).stdout.strip() or "local"
+    except Exception: return "local"
+def update_log():
+    try: return json.loads((DATA/"update-log.json").read_text(encoding="utf-8"))[-30:]
+    except Exception: return []
 def digest(v): return hashlib.sha256(v.encode()).hexdigest()
 def code_hash(code, salt=None):
     salt = salt or secrets.token_hex(16)
@@ -112,7 +118,7 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send_json(self, obj, status=200):
         b=json.dumps(obj,ensure_ascii=False).encode(); self.send_response(status)
-        self.send_header("Content-Type","application/json; charset=utf-8"); self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
+        self.send_header("Content-Type","application/json; charset=utf-8"); self.send_header("Content-Length",str(len(b))); self.send_header("Cache-Control","no-cache"); self.end_headers(); self.wfile.write(b)
     def body(self):
         n=int(self.headers.get("Content-Length",0))
         if n>MAX_BODY: raise ValueError("too_large")
@@ -155,10 +161,11 @@ class H(BaseHTTPRequestHandler):
             if p=="/api/bridge/tasks":
                 return self.send_json({"tasks":[dict(r) for r in c.execute("SELECT * FROM tasks ORDER BY updated DESC LIMIT 100")]})
             return self.send_json({"error":"not_found"},404)
-        if p=="/api/health": return self.send_json({"ok":True,"service":"naanaa","time":now(),"email_configured":bool(ALLOWED_EMAIL),"inbox_configured":bool(c.execute("SELECT v FROM settings WHERE k='inbox_hash'").fetchone())})
+        if p=="/api/health": return self.send_json({"ok":True,"service":"naanaa","version":app_version(),"time":now(),"email_configured":bool(ALLOWED_EMAIL),"inbox_configured":bool(c.execute("SELECT v FROM settings WHERE k='inbox_hash'").fetchone())})
         a=self.require(c)
         if not a: return
         sess,dev=a
+        if p=="/api/updates": return self.send_json({"version":app_version(),"auto_update":True,"interval_seconds":int(os.environ.get("NAANAA_UPDATE_INTERVAL","180")),"log":update_log(),"honesty":"أفحص GitHub تلقائيًا، أحدث وأعيد تشغيل الخادم، وأتراجع عند الفشل. البيانات والجلسات محفوظة. لا تثبيت أدوات خارجية ولا نشر أو إرسال أو شراء دون موافقتك."})
         if p=="/api/me": return self.send_json({"email":sess["email"],"device":dict(dev),"leader":bool(dev["leader"])})
         if p=="/api/devices":
             if not dev["leader"]: return self.send_json({"error":"leader_only"},403)

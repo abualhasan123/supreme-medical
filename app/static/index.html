@@ -43,12 +43,13 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 <input id="draftWhen" placeholder="موعد الجدولة اختياري: 2026-12-21 21:30">
 <button onclick="createDraft()">حفظ مسودة</button><div id="draftList"></div></div>
 <div class="card"><h2>💾 العروض المحفوظة</h2><div id="savedList">جارٍ التحميل…</div><button class="alt" onclick="loadSaved()">تحديث المحفوظة</button></div>
+<div class="card"><h2>🔄 التحديث الذاتي</h2><p class="small">أفحص GitHub كل 3 دقائق، أحدث وأعيد تشغيل الخادم وأتراجع عند الفشل، دون أن تحدث يدويًا. البيانات والجلسات محفوظة.</p><div id="updateLog">جارٍ التحميل…</div></div>
 <div class="card"><h2>🧩 مساحة الأدوات والتطوير الذاتي</h2><p class="small">أقترح الأدوات الآمنة وأسجلها هنا، ولا أثبت شيئًا إلا بعد موافقتك الصريحة.</p><div id="devStatus">جارٍ التحميل…</div><button class="alt" onclick="loadDev()">تحديث الأدوات والسجل</button></div>
 <div class="card"><h2>💬 واتساب</h2><p class="small">جاهز لنقطة إدخال الرقم فقط. لا رقم ولا تسجيل ولا إرسال فعلي حتى تضع بيانات مزود رسمي وتوافق.</p>
 <input id="waNumber" placeholder="رقم واتساب لاحقًا بصيغة دولية"><button onclick="saveWa()">حفظ الرقم في الإعدادات</button><div id="waStatus"></div></div>
 </section>
 <section id="devices" class="page"><div class="card"><h1>الأجهزة</h1><p id="deviceInfo">سجل الأجهزة يظهر للقائد فقط.</p><div id="deviceList"></div><button class="alt" onclick="loadDevices()">تحديث</button></div></section>
-</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev()">النواة</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
+</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">النواة</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
 <script>
 let token=localStorage.naanaa_token||'',inboxToken='',deferredInstall=null,currentPage='home';
 let fp=localStorage.naanaa_fp;if(!fp){fp=crypto.randomUUID();localStorage.naanaa_fp=fp}
@@ -219,6 +220,14 @@ async function transcribeMsg(id,btn){btn.disabled=true;btn.textContent='جارٍ
  try{let d=await api('/api/messages/'+encodeURIComponent(id)+'/transcribe',{method:'POST',body:'{}'});alert('النص المنسوخ: '+d.transcript);loadMessages()}
  catch(e){alert('النسخ غير جاهز بعد: ثبّت faster-whisper أو ضع بيانات API النسخ في البيئة. التسجيل محفوظ ويمكن سماعه.')}finally{btn.disabled=false;btn.textContent='📝 نسخ صوتي'}}
 
+let knownVersion=null;
+async function checkVersion(){try{let d=await(await fetch('/api/health')).json();
+ if(knownVersion&&d.version&&d.version!==knownVersion){let t=document.createElement('div');t.textContent='🌿 وصل تحديث جديد لنعناع، أحدّث الواجهة تلقائيًا…';t.style.cssText='position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:99;background:#0b2e1c;color:#ffe59a;border:1px solid #ffd978;border-radius:16px;padding:14px 20px;font-weight:900';document.body.appendChild(t);setTimeout(()=>location.reload(),2500)}
+ if(d.version)knownVersion=d.version}catch(e){}}
+setInterval(checkVersion,20000);checkVersion();
+async function loadUpdates(){let el=document.getElementById('updateLog');if(!el)return;
+ try{let d=await api('/api/updates');el.innerHTML='<p>النسخة الحالية: <span class="pill">'+esc(d.version)+'</span></p><p class="small">'+esc(d.honesty)+'</p>'+(d.log.length?d.log.slice().reverse().map(x=>'<div class="row"><span>'+esc(x.detail)+'</span><span class="small">'+new Date(x.time*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا تحديثات مسجلة بعد.')}
+ catch(e){el.textContent='تعذر تحميل سجل التحديثات'}}
 async function refreshAll(){if(!token)return;await syncNow();loadStats();if(currentPage==='tasks')loadTasks();if(currentPage==='learn')loadLearning();if(currentPage==='inbox'&&inboxToken)loadMessages()}
 setInterval(refreshAll,15000);
 if(token){show('home');refreshAll()}
