@@ -22,13 +22,55 @@ def code_hash(code, salt=None):
     dk = hashlib.pbkdf2_hmac("sha256", code.encode(), bytes.fromhex(salt), 200_000)
     return salt, dk.hex()
 
-def analyze(text, kind="text"):
-    t=(text or "").strip()
-    if kind=="audio" and not t:
-        return {"summary":"تسجيل صوتي محفوظ. لم يُنسخ بعد لأن خدمة النسخ/النموذج غير مرتبطة، لكن يمكن سماعه الآن.","category":"صوت","methods":["سماع التسجيل واعتماد تنفيذه يدويًا","إضافة شرح نصي ثم اعتماد طريقة","تقسيم الطلب إلى مراحل بعد سماعه","طلب معلومة ناقصة واحدة","تعديل الطلب قبل أي تنفيذ"],"honesty":"تحليل أولي محلي، لا تنفيذ تلقائي ولا نموذج مرتبط بعد."}
-    cats=[("تصميم/فيديو",["فيديو","مونتاج","ريلز","تصميم","إعلان","صورة"]),("عقار",["أرض","مزرعة","استراحة","عقار","سعر","مساحة"]),("برمجة",["كود","موقع","تطبيق","برمج","خادم"]),("تسويق",["تسويق","منشور","حملة","تيك","إنستغرام","يوتيوب"]),("أمن سيبراني",["اختراق","حماية","كلمة مرور","ثغرة"])]
-    cat=next((n for n,ws in cats if any(w in t for w in ws)),"طلب عام")
-    return {"summary":f"طلب من نوع {cat}: {t[:180]}","category":cat,"methods":["تنفيذ مباشر بعد اعتمادك عند ربط المنفذ","تجهيز مسودة أولى لمراجعتك قبل التنفيذ","تقسيمه إلى مراحل صغيرة واعتماد كل مرحلة","جمع المعلومات الناقصة أولًا ثم التنفيذ","تعديل الصياغة/النطاق قبل البدء"],"honesty":"تحليل أولي محلي بقواعد واضحة، لا ادعاء أن التصميم أو النموذج نُفذ."}
+def analyze(text, kind="text", revision="", learning=None):
+    return core.analysis_with_outputs(text, kind, revision, learning)
+
+def learning_list(c):
+    try: return [r["body"] for r in c.execute("SELECT body FROM learning ORDER BY updated DESC LIMIT 20")]
+    except Exception: return []
+
+def remember(c, body, device="agent"):
+    body=str(body).strip()[:2000]
+    if not body: return
+    if c.execute("SELECT 1 FROM learning WHERE body=?",(body,)).fetchone(): return
+    c.execute("INSERT INTO learning(id,body,device_id,created,updated,status) VALUES(?,?,?,?,?,'saved')",
+              (str(uuid.uuid4()),body,device,now(),now()))
+
+def devlog(c, kind, detail):
+    c.execute("INSERT INTO dev_log(id,kind,detail,created) VALUES(?,?,?,?)",
+              (str(uuid.uuid4()),kind,str(detail)[:2000],now()))
+
+def propose_tools(c, category):
+    wanted={"فيديو":["ffmpeg"],"صوت":["faster-whisper"],"طلب عام":["ollama-qwen"]}
+    for tid in wanted.get(category,[]):
+        spec=core.TOOL_CATALOG.get(tid)
+        if not spec: continue
+        if c.execute("SELECT 1 FROM tool_proposals WHERE tool_id=? AND status IN ('proposed','approved','installed')",(tid,)).fetchone(): continue
+        installed=any(x["installed"] for x in core.tool_needs_status() if x["id"]==tid)
+        if installed: continue
+        c.execute("INSERT INTO tool_proposals(id,tool_id,name,why,status,created,updated) VALUES(?,?,?,?,?,?,?)",
+                  (str(uuid.uuid4()),tid,spec["name"],spec["why"],"proposed",now(),now()))
+        devlog(c,"tool_proposed",f"اقترحت تثبيت {spec['name']}: {spec['why']} — بانتظار موافقة أبو الحسن")
+
+def attach_output_states(c, rows):
+    out=[]
+    for r in rows:
+        d=dict(r)
+        try: a=json.loads(d.get("analysis") or "{}")
+        except Exception: a={}
+        # Regenerate outputs for legacy rows that only had methods.
+        if not a.get("outputs"):
+            text=d.get("title") or d.get("body") or d.get("transcript") or ""
+            if text and d.get("kind")!="audio":
+                a=analyze(text,"text",learning=learning_list(c))
+        states={}
+        entity="task" if "title" in d else "message"
+        for st in c.execute("SELECT variant,status,saved,version FROM work_outputs WHERE entity=? AND entity_id=?",(entity,d["id"])):
+            states[str(st["variant"])]=dict(st)
+        a["output_states"]=states
+        d["analysis"]=json.dumps(a,ensure_ascii=False)
+        out.append(d)
+    return out
 
 def db():
     DATA.mkdir(parents=True, exist_ok=True); UPLOADS.mkdir(parents=True, exist_ok=True)
@@ -43,6 +85,10 @@ def db():
     CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT,op_id TEXT UNIQUE,entity TEXT,entity_id TEXT,action TEXT,payload TEXT,device_id TEXT,created INTEGER);
     CREATE TABLE IF NOT EXISTS inbox_sessions(token_hash TEXT PRIMARY KEY,expires INTEGER);
     CREATE TABLE IF NOT EXISTS drafts(id TEXT PRIMARY KEY,platform TEXT,title TEXT,body TEXT,scheduled_at TEXT,status TEXT,created INTEGER,updated INTEGER);
+    CREATE TABLE IF NOT EXISTS work_outputs(entity TEXT,entity_id TEXT,variant INTEGER,status TEXT,saved INTEGER DEFAULT 0,version INTEGER DEFAULT 1,updated INTEGER,PRIMARY KEY(entity,entity_id,variant));
+    CREATE TABLE IF NOT EXISTS saved_outputs(id TEXT PRIMARY KEY,title TEXT,body TEXT,source TEXT,created INTEGER);
+    CREATE TABLE IF NOT EXISTS dev_log(id TEXT PRIMARY KEY,kind TEXT,detail TEXT,created INTEGER);
+    CREATE TABLE IF NOT EXISTS tool_proposals(id TEXT PRIMARY KEY,tool_id TEXT,name TEXT,why TEXT,status TEXT,result TEXT,created INTEGER,updated INTEGER);
     """)
     for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"}}.items():
         have={r[1] for r in c.execute(f"PRAGMA table_info({table})")}
@@ -118,14 +164,14 @@ class H(BaseHTTPRequestHandler):
             if not dev["leader"]: return self.send_json({"error":"leader_only"},403)
             rows=[dict(r) for r in c.execute("SELECT id,name,ua,leader,deleted,created,last_seen FROM devices ORDER BY created")]
             return self.send_json({"count":len([r for r in rows if not r["deleted"]]),"devices":rows})
-        if p=="/api/stats": return self.send_json({"tasks":c.execute("SELECT COUNT(*) FROM tasks").fetchone()[0],"learning":c.execute("SELECT COUNT(*) FROM learning").fetchone()[0],"messages":c.execute("SELECT COUNT(*) FROM messages").fetchone()[0],"devices":c.execute("SELECT COUNT(*) FROM devices WHERE deleted=0").fetchone()[0]})
-        if p=="/api/tasks": return self.send_json({"tasks":[dict(r) for r in c.execute("SELECT * FROM tasks ORDER BY updated DESC")]})
+        if p=="/api/stats": return self.send_json({"tasks":c.execute("SELECT COUNT(*) FROM tasks").fetchone()[0],"learning":c.execute("SELECT COUNT(*) FROM learning").fetchone()[0],"messages":c.execute("SELECT COUNT(*) FROM messages").fetchone()[0],"devices":c.execute("SELECT COUNT(*) FROM devices WHERE deleted=0").fetchone()[0],"saved":c.execute("SELECT COUNT(*) FROM saved_outputs").fetchone()[0],"tool_proposals":c.execute("SELECT COUNT(*) FROM tool_proposals WHERE status='proposed'").fetchone()[0]})
+        if p=="/api/tasks": return self.send_json({"tasks":attach_output_states(c,c.execute("SELECT * FROM tasks ORDER BY updated DESC").fetchall())})
         if p=="/api/learning": return self.send_json({"learning":[dict(r) for r in c.execute("SELECT * FROM learning ORDER BY updated DESC")]})
         if p=="/api/messages":
             t=self.headers.get("X-Inbox-Token","")
             r=c.execute("SELECT * FROM inbox_sessions WHERE token_hash=? AND expires>?",(digest(t),now())).fetchone() if t else None
             if not r: return self.send_json({"error":"inbox_locked"},403)
-            return self.send_json({"messages":[dict(x) for x in c.execute("SELECT id,kind,body,file_name,mime,device_id,created,updated,status,analysis,approved_method,task_id,duration,transcript,source FROM messages ORDER BY created DESC")]})
+            return self.send_json({"messages":attach_output_states(c,c.execute("SELECT id,kind,body,file_name,mime,device_id,created,updated,status,analysis,approved_method,task_id,duration,transcript,source FROM messages ORDER BY created DESC").fetchall())})
         if p.startswith("/api/messages/") and p.endswith("/audio"):
             t=self.headers.get("X-Inbox-Token","")
             inbox_ok=t and c.execute("SELECT 1 FROM inbox_sessions WHERE token_hash=? AND expires>?",(digest(t),now())).fetchone()
@@ -142,6 +188,13 @@ class H(BaseHTTPRequestHandler):
             name=Path(p.split("/")[-1]).name; f=UPLOADS/name
             if not f.is_file(): return self.send_json({"error":"not_found"},404)
             b=f.read_bytes(); self.send_response(200); self.send_header("Content-Type",mimetypes.guess_type(f)[0] or "application/octet-stream"); self.send_header("Content-Length",str(len(b))); self.end_headers(); return self.wfile.write(b)
+        if p=="/api/outputs/saved":
+            return self.send_json({"saved":[dict(r) for r in c.execute("SELECT * FROM saved_outputs ORDER BY created DESC")]})
+        if p=="/api/dev/status":
+            return self.send_json({"tools":core.tool_needs_status(),
+                "proposals":[dict(r) for r in c.execute("SELECT * FROM tool_proposals ORDER BY created DESC")],
+                "log":[dict(r) for r in c.execute("SELECT * FROM dev_log ORDER BY created DESC LIMIT 50")],
+                "honesty":"اقتراحات فقط؛ لا تثبيت أداة إلا بعد موافقتك الصريحة، ومن قائمة آمنة محددة."})
         if p=="/api/sync":
             since=int(q.get("since",["0"])[0]); rows=[]
             for r in c.execute("SELECT * FROM events WHERE seq>? ORDER BY seq LIMIT 500",(since,)):
@@ -164,16 +217,19 @@ class H(BaseHTTPRequestHandler):
             if not texts and data.get("Body"): texts=[(data.get("From",""),data.get("Body",""))]
             for sender,body in texts:
                 if not body: continue
-                mid=str(uuid.uuid4())
-                c.execute("INSERT INTO messages(id,kind,body,device_id,created,updated,status,analysis,source) VALUES(?,?,?,?,?,?,?,?,?)",(mid,"text",body,sender,now(),now(),"awaiting_approval",json.dumps(analyze(body),ensure_ascii=False),"whatsapp"))
-                event(c,None,"message",mid,"create",{"source":"whatsapp"},sender)
+                mid=str(uuid.uuid4()); tid=str(uuid.uuid4())
+                analysis=analyze(body,learning=learning_list(c)); aj=json.dumps(analysis,ensure_ascii=False)
+                c.execute("INSERT INTO messages(id,kind,body,device_id,created,updated,status,analysis,source,task_id) VALUES(?,?,?,?,?,?,?,?,?,?)",(mid,"text",body,sender,now(),now(),"awaiting_approval",aj,"whatsapp",tid))
+                c.execute("INSERT INTO tasks(id,title,status,device_id,created,updated,kind,message_id,analysis,source) VALUES(?,?,?,?,?,?,?,?,?,?)",(tid,body[:500],"awaiting_approval",sender,now(),now(),"text",mid,aj,"whatsapp"))
+                propose_tools(c,analysis["category"])
+                event(c,None,"message",mid,"create",{"source":"whatsapp","task_id":tid},sender)
             c.commit(); return self.send_json({"ok":True,"stored":len(texts)})
         if p.startswith("/api/bridge/"):
             if not self.bridge_ok(): return self.send_json({"error":"bridge_unauthorized"},401)
             if p=="/api/bridge/tasks":
                 title=str(data.get("title","")).strip()[:500]
                 if not title: return self.send_json({"error":"empty_title"},400)
-                tid=str(uuid.uuid4()); analysis=json.dumps(analyze(title),ensure_ascii=False)
+                tid=str(uuid.uuid4()); analysis_obj=analyze(title,learning=learning_list(c)); analysis=json.dumps(analysis_obj,ensure_ascii=False); propose_tools(c,analysis_obj["category"])
                 c.execute("INSERT INTO tasks(id,title,status,device_id,created,updated,kind,analysis,source) VALUES(?,?,?,?,?,?,?,?,?)",(tid,title,"awaiting_approval","assistant",now(),now(),"text",analysis,"assistant"))
                 event(c,None,"task",tid,"create",{"title":title,"source":"assistant"},"assistant"); c.commit()
                 return self.send_json({"ok":True,"id":tid,"status":"awaiting_approval","analysis":json.loads(analysis)})
@@ -225,9 +281,10 @@ class H(BaseHTTPRequestHandler):
                 if not raw or len(raw)>16*1024*1024: return self.send_json({"error":"audio_too_large"},413)
                 mime=data.get("mime","audio/webm"); ext=".webm" if "webm" in mime else ".ogg" if "ogg" in mime else ".m4a" if "mp4" in mime or "m4a" in mime else ".bin"; fn=mid+ext; (UPLOADS/fn).write_bytes(raw)
             elif not body.strip(): return self.send_json({"error":"empty_message"},400)
-            as_task=bool(data.get("as_task")); task_id=str(uuid.uuid4()) if as_task else None
+            as_task=bool(data.get("as_task")) or kind=="text"; task_id=str(uuid.uuid4()) if as_task else None
             title=body.strip()[:500] or "مهمة صوتية"
-            analysis=json.dumps(analyze(body if kind=="text" else "",kind),ensure_ascii=False)
+            analysis_obj=analyze(body if kind=="text" else "",kind,learning=learning_list(c))
+            analysis=json.dumps(analysis_obj,ensure_ascii=False); propose_tools(c,analysis_obj["category"])
             c.execute("INSERT OR IGNORE INTO messages(id,kind,body,file_name,mime,device_id,created,updated,status,analysis,task_id,duration) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(mid,kind,body,fn,mime,dev["id"],now(),now(),"awaiting_approval",analysis,task_id,data.get("duration")))
             if as_task:
                 c.execute("INSERT OR IGNORE INTO tasks(id,title,status,device_id,created,updated,kind,message_id,analysis) VALUES(?,?,?,?,?,?,?,?,?)",(task_id,title,"awaiting_approval",dev["id"],now(),now(),kind,mid,analysis))
@@ -264,7 +321,7 @@ class H(BaseHTTPRequestHandler):
             if not r or not r["file_name"]: return self.send_json({"error":"not_found"},404)
             try: text=core.transcribe(UPLOADS/r["file_name"])
             except RuntimeError as e: return self.send_json({"error":"stt_not_ready","detail":str(e)},503)
-            analysis=json.dumps(analyze(text),ensure_ascii=False)
+            analysis_obj=analyze(text,learning=learning_list(c)); analysis=json.dumps(analysis_obj,ensure_ascii=False); propose_tools(c,analysis_obj["category"])
             c.execute("UPDATE messages SET transcript=?,analysis=?,updated=? WHERE id=?",(text,analysis,now(),mid))
             if r["task_id"]: c.execute("UPDATE tasks SET title=?,analysis=?,updated=? WHERE id=?",(text[:500],analysis,now(),r["task_id"]))
             c.commit(); return self.send_json({"ok":True,"transcript":text,"analysis":json.loads(analysis)})
@@ -301,26 +358,104 @@ class H(BaseHTTPRequestHandler):
             entity=data.get("entity"); eid=data.get("id"); action=data.get("action")
             table={"task":"tasks","message":"messages","learning":"learning"}.get(entity)
             if not table or not eid: return self.send_json({"error":"bad_item"},400)
+            row=c.execute(f"SELECT * FROM {table} WHERE id=?",(eid,)).fetchone()
             if action=="delete":
-                row=c.execute(f"SELECT * FROM {table} WHERE id=?",(eid,)).fetchone()
                 if row:
                     if entity=="message" and row["file_name"]:
                         try:(UPLOADS/row["file_name"]).unlink(missing_ok=True)
                         except Exception:pass
                     if entity=="task" and row["message_id"]: c.execute("UPDATE messages SET task_id=NULL WHERE id=?",(row["message_id"],))
                     if entity=="message" and row["task_id"]: c.execute("UPDATE tasks SET message_id=NULL WHERE id=?",(row["task_id"],))
-                c.execute(f"DELETE FROM {table} WHERE id=?",(eid,)); event(c,None,entity,eid,"delete",{},dev["id"]); c.commit(); return self.send_json({"ok":True})
+                c.execute(f"DELETE FROM {table} WHERE id=?",(eid,))
+                c.execute("DELETE FROM work_outputs WHERE entity=? AND entity_id=?",(entity,eid))
+                event(c,None,entity,eid,"delete",{},dev["id"]); c.commit(); return self.send_json({"ok":True})
             if entity=="learning": return self.send_json({"error":"unsupported"},400)
+            if not row: return self.send_json({"error":"not_found"},404)
+            def current_outputs():
+                try: a=json.loads(row["analysis"] or "{}")
+                except Exception: a={}
+                if not a.get("outputs"):
+                    text=row["title"] if entity=="task" else (row["body"] or row["transcript"] or "")
+                    a=analyze(text,learning=learning_list(c))
+                return a
+            if action in ("approve_output","save_output","social_output","reject_output"):
+                variant=int(data.get("variant",0)); a=current_outputs()
+                outs=a.get("outputs") or []
+                if variant<1 or variant>len(outs): return self.send_json({"error":"bad_variant"},400)
+                o=outs[variant-1]
+                if action=="reject_output":
+                    c.execute("INSERT INTO work_outputs(entity,entity_id,variant,status,saved,version,updated) VALUES(?,?,?,'rejected',0,1,?) ON CONFLICT(entity,entity_id,variant) DO UPDATE SET status='rejected',updated=excluded.updated",(entity,eid,variant,now()))
+                    remember(c,f"رفض أبو الحسن نسخة «{o['style']}» من طلب: {(row['title'] if entity=='task' else row['body'] or '')[:160]}",dev["id"])
+                    c.commit(); return self.send_json({"ok":True,"status":"rejected","variant":variant})
+                if action=="approve_output":
+                    c.execute("INSERT INTO work_outputs(entity,entity_id,variant,status,saved,version,updated) VALUES(?,?,?,'approved',0,1,?) ON CONFLICT(entity,entity_id,variant) DO UPDATE SET status='approved',updated=excluded.updated",(entity,eid,variant,now()))
+                    c.execute(f"UPDATE {table} SET status='approved',approved_method=?,updated=? WHERE id=?",(variant-1,now(),eid))
+                    remember(c,f"اعتمد أبو الحسن نمط «{o['style']}» لطلب {a.get('category','')}: {o['body'][:240]}",dev["id"])
+                    devlog(c,"output_approved",f"اعتمد أبو الحسن النسخة {variant} ({o['style']})")
+                    c.commit(); return self.send_json({"ok":True,"status":"approved","variant":variant,
+                        "honesty":"اعتماد وحفظ محلي فقط؛ لا نشر خارجي حدث."})
+                if action=="save_output":
+                    sid=str(uuid.uuid4())
+                    c.execute("INSERT INTO saved_outputs VALUES(?,?,?,?,?)",(sid,o["title"],o["body"],f"{entity}:{eid}:v{variant}",now()))
+                    c.execute("INSERT INTO work_outputs(entity,entity_id,variant,status,saved,version,updated) VALUES(?,?,?,'saved',1,1,?) ON CONFLICT(entity,entity_id,variant) DO UPDATE SET saved=1,updated=excluded.updated",(entity,eid,variant,now()))
+                    remember(c,f"حفظ أبو الحسن نسخة «{o['style']}» لطلب {a.get('category','')} لاستخدامها لاحقًا.",dev["id"])
+                    c.commit(); return self.send_json({"ok":True,"status":"saved","id":sid,"variant":variant})
+                if action=="social_output":
+                    platform=str(data.get("platform","tiktok"))[:30]
+                    if platform not in ("tiktok","instagram","youtube","facebook","threads"): return self.send_json({"error":"bad_platform"},400)
+                    did=str(uuid.uuid4())
+                    c.execute("INSERT INTO drafts VALUES(?,?,?,?,?,?,?,?)",(did,platform,o["title"],o["body"],"","draft",now(),now()))
+                    c.commit(); return self.send_json({"ok":True,"status":"draft","id":did,"platform":platform,
+                        "honesty":"حولتها لمسودة سوشيال فقط؛ لا نشر دون اعتمادك وتأكيدك وبيانات المنصة."})
             if action=="approve":
                 method=int(data.get("method",0)); c.execute(f"UPDATE {table} SET status='in_progress',approved_method=?,updated=? WHERE id=?",(method,now(),eid))
-            elif action=="edit":
-                text=str(data.get("text","")).strip()[:10000]
-                if not text: return self.send_json({"error":"empty"},400)
-                analysis=json.dumps(analyze(text),ensure_ascii=False)
-                if entity=="task": c.execute("UPDATE tasks SET title=?,analysis=?,status='awaiting_approval',approved_method=NULL,updated=? WHERE id=?",(text[:500],analysis,now(),eid))
-                else: c.execute("UPDATE messages SET body=?,analysis=?,status='awaiting_approval',approved_method=NULL,updated=? WHERE id=?",(text,analysis,now(),eid))
+            elif action in ("edit","revise"):
+                revision=str(data.get("revision") or data.get("text") or "").strip()[:2000]
+                if not revision: return self.send_json({"error":"empty_revision"},400)
+                original=row["title"] if entity=="task" else (row["body"] or row["transcript"] or "")
+                # If the user rewrote the whole request, treat long text as new request;
+                # short instruction = partial edit applied to generated outputs.
+                # action=edit: user rewrote the request. action=revise: partial instruction.
+                new_request=revision if (action=="edit" or len(revision)>120) else original
+                a=analyze(new_request,revision="" if new_request==revision else revision,learning=learning_list(c))
+                aj=json.dumps(a,ensure_ascii=False)
+                if entity=="task": c.execute("UPDATE tasks SET title=?,analysis=?,status='awaiting_approval',approved_method=NULL,updated=? WHERE id=?",(new_request[:500],aj,now(),eid))
+                else: c.execute("UPDATE messages SET body=?,analysis=?,status='awaiting_approval',approved_method=NULL,updated=? WHERE id=?",(new_request,aj,now(),eid))
+                # Mirror revision to linked task/message so inbox and tasks stay identical.
+                linked=row["message_id"] if entity=="task" else row["task_id"]
+                if linked:
+                    if entity=="task": c.execute("UPDATE messages SET body=?,analysis=?,status='awaiting_approval',approved_method=NULL,updated=? WHERE id=?",(new_request,aj,now(),linked))
+                    else: c.execute("UPDATE tasks SET title=?,analysis=?,status='awaiting_approval',approved_method=NULL,updated=? WHERE id=?",(new_request[:500],aj,now(),linked))
+                c.execute("DELETE FROM work_outputs WHERE entity=? AND entity_id=?",(entity,eid))
+                if linked: c.execute("DELETE FROM work_outputs WHERE entity=? AND entity_id=?",("message" if entity=="task" else "task",linked))
+                remember(c,f"تعديل أبو الحسن على طلب {a.get('category','')}: {revision[:300]}",dev["id"])
+                propose_tools(c,a["category"])
+                event(c,None,entity,eid,"revise",{"revision":revision},dev["id"]); c.commit()
+                return self.send_json({"ok":True,"analysis":a,"changes":[o.get("changes",[]) for o in a.get("outputs",[])]})
             else: return self.send_json({"error":"bad_action"},400)
             event(c,None,entity,eid,action,{"method":data.get("method")},dev["id"]); c.commit(); return self.send_json({"ok":True})
+        if p=="/api/dev/tools":
+            action=str(data.get("action","")); pid=data.get("id")
+            row=c.execute("SELECT * FROM tool_proposals WHERE id=?",(pid,)).fetchone() if pid else None
+            if action=="propose":
+                tid=str(data.get("tool_id",""))
+                if tid not in core.TOOL_CATALOG: return self.send_json({"error":"unknown_tool"},400)
+                propose_tools(c,"صوت" if tid=="faster-whisper" else "فيديو" if tid=="ffmpeg" else "طلب عام"); c.commit()
+                return self.send_json({"ok":True,"proposals":[dict(r) for r in c.execute("SELECT * FROM tool_proposals ORDER BY created DESC")]})
+            if not row: return self.send_json({"error":"not_found"},404)
+            if action=="reject":
+                c.execute("UPDATE tool_proposals SET status='rejected',updated=? WHERE id=?",(now(),pid))
+                devlog(c,"tool_rejected",f"رفض أبو الحسن تثبيت {row['name']}"); c.commit()
+                return self.send_json({"ok":True,"status":"rejected"})
+            if action=="approve_install":
+                if not data.get("confirm"): return self.send_json({"error":"confirm_required","detail":"التثبيت يحتاج موافقتك الصريحة"},403)
+                c.execute("UPDATE tool_proposals SET status='approved',updated=? WHERE id=?",(now(),pid)); c.commit()
+                res=core.install_tool(row["tool_id"])
+                st="installed" if res["ok"] else "approved_not_installed"
+                c.execute("UPDATE tool_proposals SET status=?,result=?,updated=? WHERE id=?",(st,res["detail"],now(),pid))
+                devlog(c,"tool_install",f"{row['name']}: {res['detail']}"); c.commit()
+                return self.send_json({"ok":res["ok"],"status":st,"detail":res["detail"]})
+            return self.send_json({"error":"bad_action"},400)
         if p in ("/api/tasks","/api/learning","/api/sync/push"):
             ops=data.get("ops") if p=="/api/sync/push" else [data]
             applied=[]
@@ -333,7 +468,7 @@ class H(BaseHTTPRequestHandler):
                         title=str(op.get("title",""))[:500]; st=str(op.get("status","awaiting_approval"))[:40]
                         if st=="new": st="awaiting_approval"
                         c.execute("INSERT INTO tasks(id,title,status,device_id,created,updated,kind,message_id,analysis) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,status=excluded.status,device_id=excluded.device_id,updated=excluded.updated,analysis=excluded.analysis",
-                                  (eid,title,st,dev["id"],op.get("created") or now(),upd,op.get("kind","text"),op.get("message_id"),json.dumps(analyze(title),ensure_ascii=False)))
+                                  (eid,title,st,dev["id"],op.get("created") or now(),upd,op.get("kind","text"),op.get("message_id"),json.dumps(analyze(title,learning=learning_list(c)),ensure_ascii=False)))
                 elif entity=="learning":
                     if op.get("action")=="delete": c.execute("DELETE FROM learning WHERE id=?",(eid,))
                     else: c.execute("INSERT OR IGNORE INTO learning(id,body,device_id,created,updated) VALUES(?,?,?,?,?)",(eid,str(op.get("body",""))[:10000],dev["id"],op.get("created") or now(),upd))

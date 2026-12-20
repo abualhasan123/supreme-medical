@@ -423,3 +423,222 @@ def system_status(saved_number, bridge_configured):
                    "state": "جسر نعناع المساعد جاهز بتوكن بيئة" if bridge_configured
                             else "ينتظر NAANAA_BRIDGE_TOKEN في البيئة"},
     }
+
+# ---------- Work-output engine: understand -> 5 ready drafts -> approve/edit ----------
+OFFICE_CONTACTS = "0545888931 — 0561610748"  # approved office numbers from knowledge base
+_AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+def _clean_num(s):
+    return str(s).translate(_AR_DIGITS).replace(",", "").replace("٬", "")
+
+def parse_request(text):
+    """Extract only facts actually present. Never invent price/street/services."""
+    t = (text or "").strip()
+    facts = {"raw": t}
+    m = re.search(r"(?:ب?مساحة\s*[:：]?\s*)(\d[\d,٬]*)", _clean_num(t)) or re.search(r"(\d[\d,٬]*)\s*(?:متر|م²|م2)", _clean_num(t))
+    if m: facts["area"] = int(_clean_num(m.group(1)))
+    # price only if explicitly stated with price word / riyal
+    m = re.search(r"(?:السعر|بسعر|بمبلغ)\s*[:：]?\s*(\d[\d,٬]*)\s*(?:ريال|ر\.س)?", _clean_num(t))
+    if m: facts["price"] = int(_clean_num(m.group(1)))
+    m = re.search(r"(?:شارع|على شارع|واجهة)\s*(\d+)", _clean_num(t))
+    if m: facts["street"] = int(m.group(1))
+    for place in ["الرحمانية", "الخرج", "الدلم", "الهياثم", "الضبيعة", "العفجة", "الرياض"]:
+        if place in t: facts["place"] = place; break
+    m = re.search(r"مخطط\s+([^\s،,.]+)", t)
+    if m: facts["plan"] = "مخطط " + m.group(1)
+    facts["level"] = "مستوية" in t or "مستوي" in t
+    facts["distinctive"] = "موقع مميز" in t or "مميز" in t
+    facts["for_sale"] = "للبيع" in t or "بيع" in t
+    for kind in ["أرض", "مزرعة", "استراحة", "شقة", "فيلا", "محل", "مستودع"]:
+        if kind in t: facts["property"] = kind; break
+    svc = [w for w in ["كهرباء", "ماء", "صرف", "أسفلت", "إنارة", "بئر"] if w in t]
+    if svc: facts["services"] = svc
+    cats = [("عقار", ["أرض", "مزرعة", "استراحة", "عقار", "مخطط", "للبيع"]),
+            ("فيديو", ["فيديو", "مونتاج", "ريلز", "مقطع", "حلقة"]),
+            ("تصميم", ["تصميم", "صورة", "غلاف", "شعار", "بوستر"]),
+            ("برمجة", ["كود", "موقع", "تطبيق", "برمج", "خادم", "بوت"]),
+            ("تسويق", ["تسويق", "منشور", "حملة", "إعلان", "عروض", "تيك", "إنستغرام", "يوتيوب"]),
+            ("أمن سيبراني", ["اختراق", "حماية", "كلمة مرور", "ثغرة", "أمن"])]
+    # Land ad request contains إعلان/عروض too; property facts win.
+    if (facts.get("property") or facts.get("plan")) and (
+            facts.get("for_sale") or facts.get("plan") or "عروض" in t
+            or not any(w in t for w in ["صمم", "تصميم", "فيديو", "مونتاج"])):
+        facts["category"] = "عقار"
+    elif any(w in t for w in ["صمم", "تصميم", "غلاف", "شعار", "بوستر"]) and not any(w in t for w in ["فيديو", "مونتاج", "ريلز"]):
+        facts["category"] = "تصميم"
+    else:
+        facts["category"] = next((n for n, ws in cats if any(w in t for w in ws)), "طلب عام")
+    missing = []
+    if facts["category"] == "عقار":
+        if "price" not in facts: missing.append("السعر")
+        if "street" not in facts: missing.append("الشارع/الواجهة")
+        if "services" not in facts: missing.append("الخدمات")
+    facts["missing"] = missing
+    return facts
+
+def _apply_revision(body, revision):
+    """Apply a written partial edit deterministically and report what changed.
+    Supports: أضف/اكتب X، احذف X، استبدل X بـ Y، بدون أرقام/تواصل، أقصر/مختصر، رسمي أكثر.
+    Unknown instruction is appended as an explicit requested note line so it is
+    visible for review rather than silently ignored."""
+    if not revision: return body, []
+    r = revision.strip(); changes = []
+    m = re.search(r"استبدل\s+(.+?)\s+بـ?\s*(.+)$", r)
+    if m and m.group(1).strip() in body:
+        body = body.replace(m.group(1).strip(), m.group(2).strip()); changes.append(f"استبدلت «{m.group(1).strip()}» بـ«{m.group(2).strip()}»"); return body, changes
+    m = re.search(r"(?:احذف|شيل|أزل)\s+(.+)$", r)
+    if m:
+        target = m.group(1).strip().strip("«»\"")
+        if target in body:
+            body = "\n".join(l for l in body.splitlines() if target not in l).strip()
+            changes.append(f"حذفت ما يخص «{target}»"); return body, changes
+    if any(w in r for w in ["بدون أرقام", "بدون تواصل", "احذف الأرقام", "شيل الأرقام"]):
+        body = "\n".join(l for l in body.splitlines() if OFFICE_CONTACTS.split(" — ")[0] not in l).strip()
+        changes.append("حذفت أرقام التواصل"); return body, changes
+    if any(w in r for w in ["أقصر", "مختصر", "اختصر"]):
+        lines = [l for l in body.splitlines() if l.strip()]
+        body = "\n".join(lines[:3]); changes.append("اختصرت النص إلى أهم 3 أسطر"); return body, changes
+    m = re.search(r"(?:أضف|اكتب|زيد|أضيف)\s+(.+)$", r)
+    if m:
+        add = m.group(1).strip().strip("«»\"")
+        if add and add not in body:
+            body = body.rstrip() + "\n" + add; changes.append(f"أضفت «{add}»"); return body, changes
+    # Fallback: keep instruction visible as a review note, never pretend applied.
+    body = body.rstrip() + f"\nملاحظة تعديل طلبتها: {r}"
+    changes.append(f"أظهرت ملاحظة التعديل «{r}» للمراجعة (لم أجد صيغة تنفيذ مباشر لها)")
+    return body, changes
+
+def _realestate_variants(f):
+    prop = f.get("property", "عقار"); place = f.get("plan") or f.get("place", "")
+    area = f.get("area"); area_s = f"{area} متر" if area else ""
+    traits = "، ".join([x for x in ["مستوية" if f.get("level") else "", "في موقع مميز" if f.get("distinctive") else ""] if x])
+    extra = []
+    if f.get("price"): extra.append(f"السعر: {f['price']:,} ريال")
+    if f.get("street"): extra.append(f"على شارع {f['street']}")
+    if f.get("services"): extra.append("الخدمات: " + "، ".join(f["services"]))
+    extra_s = ("\n" + "\n".join(extra)) if extra else ""
+    contact = f"للاستفسار والتواصل: {OFFICE_CONTACTS}"
+    where = f" في {place}" if place else ""
+    return [
+        ("مباشر", f"🌿 {prop} للبيع{where}\nالمساحة: {area_s}\n{prop} {traits}، مناسبة لمن يبحث عن مساحة واسعة وبداية واضحة.{extra_s}\n{contact}"),
+        ("تسويقي", f"فرصة{where} ✨\n{prop} {traits} بمساحة {area_s}{where}.\nمساحة تمنحك حرية التخطيط والاستثمار بهدوء وثقة.{extra_s}\nللتواصل: {OFFICE_CONTACTS}"),
+        ("قصير للنشر السريع", f"للبيع: {prop} {area_s}، {place}، {traits}.{extra_s}\nللاستفسار: {OFFICE_CONTACTS.split(' — ')[0]}"),
+        ("بصيغة سؤال", f"تبحث عن {prop} واسعة{' ومستوية' if f.get('level') else ''}{' في موقع مميز' if f.get('distinctive') else ''}؟\n{where.strip()}: {prop} للبيع بمساحة {area_s}.{extra_s}\nتواصل معنا للتفاصيل والمعاينة: {OFFICE_CONTACTS}"),
+        ("رسمي", f"يعلن مكتب آفاق الإنجاز العقاري عن {prop} للبيع{where} بمساحة {area_s}، {prop} {traits}.{extra_s}\nللاستفسار وطلب التفاصيل: {OFFICE_CONTACTS}"),
+    ]
+
+def _generic_variants(f, revision=""):
+    t = f["raw"][:300]; cat = f["category"]
+    templates = {
+        "تصميم": [("موجز تصميم مباشر", "الهدف: {t}\nالمقاس المقترح: عمودي 1080×1350.\nالعنوان كبير وواضح، نص قليل، هوية نعناع خضراء/ذهبية.\nلا معلومة غير مؤكدة في التصميم."),
+                   ("تصميم تسويقي", "خطاف بصري قوي عن: {t}\nعنصر رئيسي واحد، تباين عالٍ، أرقام/تواصل فقط إن اعتمدتها.\nنسخة للمنشور ونسخة للستوري."),
+                   ("تصميم رسمي", "تصميم هادئ موثوق: {t}\nألوان متزنة، مساحات فارغة، شعار بصمة نعناع.\nمناسب للعملاء والجهات."),
+                   ("تصميم سريع", "نسخة سريعة بقالب نعناع: {t}\nعنوان + سطر واحد + دعوة تواصل.\nجاهز للمراجعة قبل أي نشر."),
+                   ("تصميم بسؤال", "يبدأ بسؤال يجذب العين حول: {t}\nثم الجواب/العرض في سطرين.\nدعوة أخيرة: احفظ وشارك وتواصل.")],
+        "فيديو": [("سيناريو مباشر", "الموضوع: {t}\n0-3ث خطاف سؤال صادم، ثم تصعيدان، دليل عملي، حل، درس خفيف.\nصوت واضح أبطأ من المعتاد دون فجوات."),
+                  ("سيناريو تسويقي", "افتتاحية بيعية سريعة: {t}\nمشاهد متتابعة كثيرة، نص كبير، أرقام ثابتة إن اعتمدتها.\nنهاية بدعوة تواصل واضحة."),
+                  ("سيناريو تعليمي", "شرح خطوة خطوة: {t}\nمثال عملي على الشاشة، ثم الخلاصة في 3 نقاط.\nتحدي تعليقات في النهاية."),
+                  ("سيناريو قصير", "نسخة 30 ثانية: {t}\nخطاف، معلومة واحدة قوية، حل، دعوة حفظ ومشاركة."),
+                  ("سيناريو قصصي", "قصة قصيرة تبدأ بمشكلة ثم حل: {t}\nتوتر متصاعد ثم كشف الحل في النهاية.")],
+        "تسويق": [("منشور مباشر", "{t}\nشرح عملي سريع بأسلوب نعناع 🌿\nاحفظ وشارك واكتب رأيك."),
+                   ("منشور بسؤال", "هل تعرف الحقيقة عن هذا؟\n{t}\nالجواب في المنشور، والتعليقات مفتوحة لرأيك."),
+                   ("منشور قصير", "{t} — باختصار وبفائدة واضحة. تابع نعناع للمزيد 🌿"),
+                   ("منشور رسمي", "إعلان/توضيح رسمي: {t}\nللتفاصيل تواصل معنا، والمعلومات المؤكدة فقط تُنشر."),
+                   ("منشور تفاعلي", "سؤال اليوم: ما رأيك في هذا؟\n{t}\nأفضل تعليق نثبته، وشارك من يهمه الأمر.")],
+        "برمجة": [("خطة تنفيذ", "المطلوب: {t}\n1) فهم وتقسيم دوال صغيرة 2) اختبار قبل/مع التنفيذ 3) معالجة أخطاء 4) تشغيل فعلي وقراءة الناتج 5) توثيق سطر واحد."),
+                   ("هيكل بداية", "هيكل كود بداية للمهمة: {t}\nدالة رئيسية + معالجة مدخلات فارغة + اختبار قبول واحد.\nيُكمل بعد اعتماد النطاق."),
+                   ("تنفيذ مرحلي", "المرحلة 1: الأساس والبيانات. المرحلة 2: الواجهة/الربط. المرحلة 3: اختبار وتسليم.\nالمهمة: {t}"),
+                   ("نسخة آمنة", "تنفيذ مع حماية: لا أسرار في الكود، تحقق من المدخلات، سجل أخطاء، نسخة احتياطية قبل التعديل.\nالمهمة: {t}"),
+                   ("نسخة سريعة", "أسرع طريق لنسخة تعمل: {t}\nأبسط حل صحيح أولًا، ثم تحسين بعد التجربة.")],
+        "أمن سيبراني": [("قائمة حماية", "الموضوع: {t}\nكلمة مرور فريدة + تحقق بخطوتين + مراجعة جلسات + تحديثات + نسخ احتياطي.\nدفاعي تعليمي فقط."),
+                         ("شرح مبسط", "ببساطة: {t}\nكيف يحدث الخطر، وكيف تحمي نفسك بخطوات عملية."),
+                         ("حلقة قصيرة", "خطاف سؤال صادم عن: {t}\nدليل عملي آمن، ثم الحل، ثم تحدي 10 ثوانٍ."),
+                         ("تحذير عملي", "انتبه: {t}\nعلامات الخطر، وما تفعله فورًا إن حدث لك."),
+                         ("خطة تعلم", "تعلم الموضوع بترتيب: {t}\nمفهوم، تجربة مختبر آمنة، تطبيق دفاعي، مراجعة.")],
+    }
+    rows = templates.get(cat) or [
+        ("تنفيذ مباشر", "سأنفذ بعد اعتمادك: {t}\nالنتيجة مسودة جاهزة للمراجعة قبل أي إجراء خارجي."),
+        ("مسودة أولى", "مسودة أولى عن: {t}\nتعدّلها أو تعتمدها، ولا نشر/إرسال دون موافقتك."),
+        ("تقسيم مراحل", "أقسم الطلب مراحل صغيرة: {t}\nاعتمد كل مرحلة قبل التالية."),
+        ("جمع الناقص أولًا", "أجمع المعلومات الناقصة أولًا ثم أنفذ: {t}\nلا اختراع لأي معلومة غير مؤكدة."),
+        ("تعديل النطاق", "أقترح صياغة/نطاقًا أوضح قبل البدء: {t}")]
+    return [(style, body.format(t=t)) for style, body in rows]
+
+def generate_outputs(text, revision="", learning=None):
+    """Return (facts, [{style,title,body,changes} x5]). Local deterministic engine;
+    a connected model may enrich later, but drafts exist now without inventing facts."""
+    f = parse_request(text)
+    rows = _realestate_variants(f) if f["category"] == "عقار" else _generic_variants(f)
+    out = []
+    for i, (style, body) in enumerate(rows, 1):
+        body, changes = _apply_revision(body, revision)
+        out.append({"variant": i, "style": style, "title": f"نسخة {i} — {style}",
+                    "body": body, "changes": changes, "status": "awaiting_approval"})
+    f["learning_used"] = len(learning or [])
+    return f, out
+
+def analysis_with_outputs(text, kind="text", revision="", learning=None):
+    if kind == "audio" and not (text or "").strip():
+        return {"summary": "تسجيل صوتي محفوظ ويمكن سماعه. العروض الجاهزة تُولّد بعد النسخ الصوتي أو إضافة شرح نصي.",
+                "category": "صوت", "facts": {}, "missing": ["نص الطلب"],
+                "methods": ["سماع التسجيل واعتماد تنفيذه يدويًا", "إضافة شرح نصي ثم توليد العروض",
+                            "نسخ صوتي عند ربط الخدمة", "تقسيم الطلب مراحل بعد سماعه", "تعديل الطلب قبل التنفيذ"],
+                "outputs": [], "honesty": "لا ادعاء فهم صوت لم يُنسخ بعد."}
+    f, outputs = generate_outputs(text, revision, learning)
+    summary = f"طلب {f['category']}"
+    if f.get("property"): summary += f": {f['property']}"
+    if f.get("area"): summary += f" {f['area']} متر"
+    if f.get("plan") or f.get("place"): summary += f" في {f.get('plan') or f.get('place')}"
+    if f.get("level"): summary += "، مستوية"
+    if f.get("distinctive"): summary += "، موقع مميز"
+    return {"summary": summary, "category": f["category"], "facts": {k: v for k, v in f.items() if k != "raw"},
+            "missing": f.get("missing", []),
+            "methods": [o["title"] for o in outputs], "outputs": outputs,
+            "revision": revision or "",
+            "honesty": "جهزت 5 نسخ محليًا من بيانات طلبك فقط؛ لم أخترع سعرًا أو شارعًا أو خدمات، ولا نشر/إرسال دون اعتمادك."}
+
+# ---------- Tool needs / self-development (approval-gated, allowlist only) ----------
+TOOL_CATALOG = {
+    "ffmpeg": {"name": "FFmpeg (رندر فيديو)", "check": "ffmpeg",
+               "install": {"termux": ["pkg", "install", "-y", "ffmpeg"],
+                           "debian": ["apt-get", "install", "-y", "ffmpeg"]},
+               "why": "رندر الفيديو محليًا على الجهاز"},
+    "faster-whisper": {"name": "faster-whisper (نسخ صوتي)", "check": None,
+                       "install": {"pip": ["python3", "-m", "pip", "install", "faster-whisper"]},
+                       "why": "نسخ رسائلك الصوتية وتوليد العروض منها"},
+    "ollama-qwen": {"name": "Ollama + Qwen (ذكاء محلي)", "check": "ollama",
+                    "install": {}, "why": "ذكاء أقوى محليًا دون مفاتيح؛ التثبيت يدوي على Windows غالبًا"},
+}
+
+def tool_needs_status():
+    rows = []
+    for tid, spec in TOOL_CATALOG.items():
+        installed = bool(shutil.which(spec["check"])) if spec["check"] else stt_status()["configured"]
+        rows.append({"id": tid, "name": spec["name"], "why": spec["why"],
+                     "installed": installed,
+                     "state": "مثبت/يعمل" if installed else "غير مثبت — يقترح وينتظر موافقتك",
+                     "installable": bool(spec["install"])})
+    return rows
+
+def install_tool(tool_id):
+    """Install ONLY allowlisted tools, ONLY called after explicit approval.
+    Returns honest result; never runs arbitrary commands."""
+    spec = TOOL_CATALOG.get(tool_id)
+    if not spec: return {"ok": False, "detail": "أداة غير معروفة في القائمة الآمنة"}
+    if env("NAANAA_DISABLE_INSTALL") == "1":
+        return {"ok": False, "detail": "التثبيت معطّل بمتغير البيئة NAANAA_DISABLE_INSTALL"}
+    if spec["check"] and shutil.which(spec["check"]):
+        return {"ok": True, "detail": "الأداة مثبتة أصلًا"}
+    cmd = None
+    if shutil.which("pkg") and "termux" in spec["install"]: cmd = spec["install"]["termux"]
+    elif shutil.which("apt-get") and "debian" in spec["install"]: cmd = spec["install"]["debian"]
+    elif "pip" in spec["install"]: cmd = spec["install"]["pip"]
+    if not cmd:
+        return {"ok": False, "detail": "لا أمر تثبيت آمن معروف لهذا الجهاز؛ التثبيت اليدوي مطلوب"}
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        ok = r.returncode == 0 and (not spec["check"] or bool(shutil.which(spec["check"])))
+        return {"ok": ok, "detail": ("ثبتت الأداة وتحقق وجودها" if ok else
+                f"حاولت التثبيت بالأمر الآمن ولم يكتمل (رمز {r.returncode})")}
+    except Exception as e:
+        return {"ok": False, "detail": f"تعذر التثبيت: {type(e).__name__}"}

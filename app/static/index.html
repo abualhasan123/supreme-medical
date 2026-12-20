@@ -9,7 +9,7 @@ input,textarea{width:100%;padding:16px;margin:8px 0;border-radius:16px;border:1p
 nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);width:min(760px,94vw);display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px;background:rgba(5,15,10,.78);border:1px solid rgba(255,215,120,.55);border-radius:22px;backdrop-filter:blur(18px);text-align:center;font-weight:900}nav div{padding:12px 3px;border-radius:14px;cursor:pointer;transition:.18s}nav div:hover,nav div.on{background:rgba(242,201,76,.22)}
 .page{display:none}.page.active{display:block}.voice{width:108px;height:108px;border-radius:50%;font-size:42px;box-shadow:0 0 0 0 rgba(242,201,76,.55)}.recording{background:#ffcf4d;animation:pulse 1.1s infinite}@keyframes pulse{70%{box-shadow:0 0 0 24px rgba(242,201,76,0)}100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}}
 .wave{display:none;justify-content:center;align-items:center;gap:5px;height:44px}.wave.on{display:flex}.wave i{width:6px;height:14px;border-radius:99px;background:#ffd978;animation:wave .7s ease-in-out infinite alternate}.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}@keyframes wave{to{height:40px}}
-.item{border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:15px;margin:12px 0;background:rgba(0,0,0,.24)}.methods button{display:block;width:100%;text-align:right;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,215,120,.45)}.methods button.approved{background:rgba(45,140,80,.65)}audio{width:100%;margin-top:10px}.small{font-size:14px;color:#ffe9ad}.status{font-weight:850}
+.output{border:1px solid rgba(255,215,120,.5);border-radius:16px;padding:14px;margin:10px 0;background:rgba(255,255,255,.06)}.output pre{white-space:pre-wrap;font-family:inherit;line-height:1.9;margin:8px 0}.output mark{background:#f2c94c;color:#171106;border-radius:4px;padding:0 3px}.item{border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:15px;margin:12px 0;background:rgba(0,0,0,.24)}.methods button{display:block;width:100%;text-align:right;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,215,120,.45)}.methods button.approved{background:rgba(45,140,80,.65)}audio{width:100%;margin-top:10px}.small{font-size:14px;color:#ffe9ad}.status{font-weight:850}
 </style>
 <div class="app"><header><div class="logo">🌿 نعناع</div><button id="installBtn" class="alt">تثبيت التطبيق</button></header><p id="installMsg" class="small"></p>
 <section id="login" class="page active"><div class="card"><h1>دخول نعناع</h1><p>ادخل بريدك فقط كما اخترت، واسم هذا الجهاز.</p><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="deviceName" placeholder="اسم الجهاز، مثال: S22 Ultra القائد"><button onclick="login()">دخول</button><p id="loginMsg"></p></div></section>
@@ -42,11 +42,13 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 <input id="draftTitle" placeholder="عنوان المسودة"><textarea id="draftBody" placeholder="نص المنشور/الوصف"></textarea>
 <input id="draftWhen" placeholder="موعد الجدولة اختياري: 2026-12-21 21:30">
 <button onclick="createDraft()">حفظ مسودة</button><div id="draftList"></div></div>
+<div class="card"><h2>💾 العروض المحفوظة</h2><div id="savedList">جارٍ التحميل…</div><button class="alt" onclick="loadSaved()">تحديث المحفوظة</button></div>
+<div class="card"><h2>🧩 مساحة الأدوات والتطوير الذاتي</h2><p class="small">أقترح الأدوات الآمنة وأسجلها هنا، ولا أثبت شيئًا إلا بعد موافقتك الصريحة.</p><div id="devStatus">جارٍ التحميل…</div><button class="alt" onclick="loadDev()">تحديث الأدوات والسجل</button></div>
 <div class="card"><h2>💬 واتساب</h2><p class="small">جاهز لنقطة إدخال الرقم فقط. لا رقم ولا تسجيل ولا إرسال فعلي حتى تضع بيانات مزود رسمي وتوافق.</p>
 <input id="waNumber" placeholder="رقم واتساب لاحقًا بصيغة دولية"><button onclick="saveWa()">حفظ الرقم في الإعدادات</button><div id="waStatus"></div></div>
 </section>
 <section id="devices" class="page"><div class="card"><h1>الأجهزة</h1><p id="deviceInfo">سجل الأجهزة يظهر للقائد فقط.</p><div id="deviceList"></div><button class="alt" onclick="loadDevices()">تحديث</button></div></section>
-</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts()">النواة</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
+</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev()">النواة</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
 <script>
 let token=localStorage.naanaa_token||'',inboxToken='',deferredInstall=null,currentPage='home';
 let fp=localStorage.naanaa_fp;if(!fp){fp=crypto.randomUUID();localStorage.naanaa_fp=fp}
@@ -54,7 +56,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
 installBtn.onclick=async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice}else installMsg.textContent='من قائمة المتصفح اختر تثبيت التطبيق. في آيفون: مشاركة ثم إضافة إلى الشاشة الرئيسية.'};
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const statusAr=s=>({new:'جديدة',awaiting_approval:'بانتظار اعتمادك',in_progress:'قيد التنفيذ / بانتظار ربط المنفذ',done:'منجزة'}[s]||s||'جديدة');
+const statusAr=s=>({new:'جديدة',awaiting_approval:'بانتظار اعتمادك',in_progress:'قيد التنفيذ / بانتظار ربط المنفذ',done:'منجزة',approved:'معتمدة'}[s]||s||'جديدة');
 function show(id){currentPage=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('nav div').forEach(x=>x.classList.toggle('on',x.dataset.p===id));scrollTo(0,0)}
 async function api(path,opt={}){opt.headers={...(opt.headers||{}),'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})};let r=await fetch(path,opt);let d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||r.status);return d}
 async function login(){try{let d=await api('/api/login',{method:'POST',body:JSON.stringify({email:email.value,fingerprint:fp,device_name:deviceName.value||navigator.platform})});token=d.token;localStorage.naanaa_token=token;if(d.leader_token)localStorage.naanaa_leader=d.leader_token;show('home');refreshAll()}catch(e){loginMsg.textContent='تعذر الدخول: '+e.message}}
@@ -64,15 +66,71 @@ async function syncNow(){let q=JSON.parse(localStorage.naanaa_queue||'[]');if(q.
  try{let since=localStorage.naanaa_cursor||0;let d=await api('/api/sync?since='+since);localStorage.naanaa_cursor=d.cursor;status.textContent='متصل بالخادم • آخر تحديث '+new Date().toLocaleTimeString('ar-SA')}catch(e){status.textContent='غير متصل بالخادم • العمل يحفظ في صف عدم الاتصال'}}
 addEventListener('online',syncNow);
 async function loadStats(){try{let d=await api('/api/stats');countMessages.textContent=d.messages;countTasks.textContent=d.tasks;countLearning.textContent=d.learning;countDevices.textContent=d.devices}catch(e){}}
+function outputHtml(x,entity,a){
+ let states=a.output_states||{};
+ return (a.outputs||[]).map(o=>{
+  let st=states[String(o.variant)]||{};
+  let body=esc(o.body);
+  (o.changes||[]).forEach(ch=>{let m=ch.match(/«(.+)»/);if(m&&body.includes(esc(m[1])))body=body.replace(esc(m[1]),'<mark>'+esc(m[1])+'</mark>')});
+  let badge=st.status==='approved'?'✅ معتمدة':st.saved?'💾 محفوظة':st.status==='rejected'?'❌ مرفوضة':'بانتظار اعتمادك';
+  return `<div class="output"><b>${esc(o.title)}</b> <span class="pill">${badge}</span><pre>${body}</pre>
+  ${(o.changes||[]).length?'<p class="small">ما تغير: '+o.changes.map(esc).join('؛ ')+'</p>':''}
+  <button onclick="outputAct('${entity}','${x.id}',${o.variant},'approve_output')">✅ اعتماد</button>
+  <button class="alt" onclick="outputAct('${entity}','${x.id}',${o.variant},'save_output')">💾 حفظ</button>
+  <button class="alt" onclick="copyOutput(this)" data-body="${esc(o.body)}">📋 نسخ</button>
+  <button class="alt" onclick="shareOutput(this)" data-title="${esc(o.title)}" data-body="${esc(o.body)}">📤 مشاركة</button>
+  <button class="alt" onclick="downloadOutput(this)" data-title="${esc(o.title)}" data-body="${esc(o.body)}">⬇️ تنزيل</button>
+  <button class="alt" onclick="socialOutput('${entity}','${x.id}',${o.variant})">📣 مسودة سوشيال</button>
+  <button class="danger" onclick="outputAct('${entity}','${x.id}',${o.variant},'reject_output')">❌ رفض</button></div>`}).join('');
+}
 function analysisHtml(x,entity){
  let a={};try{a=JSON.parse(x.analysis||'{}')}catch(e){}
- let methods=(a.methods||[]).map((m,i)=>`<button class="${x.approved_method===i?'approved':''}" onclick="approveItem('${entity}','${x.id}',${i})">${x.approved_method===i?'✅ المعتمدة: ':''}طريقة ${i+1}: ${esc(m)}</button>`).join('');
- return `<p><span class="pill">${statusAr(x.status)}</span></p><p><b>تحليل نعناع الأولي:</b> ${esc(a.summary||'بانتظار التحليل')}</p><p class="small">${esc(a.honesty||'')}</p><div class="methods">${methods}</div>
- <div id="edit-${entity}-${x.id}" style="display:none"><textarea id="editText-${entity}-${x.id}">${esc(x.title||x.body||'')}</textarea><button onclick="editItem('${entity}','${x.id}')">حفظ التعديل وإعادة التحليل</button></div>
- <button class="alt" onclick="document.getElementById('edit-${entity}-${x.id}').style.display='block'">✏️ تعديل</button><button class="danger" onclick="deleteItem('${entity}','${x.id}')">🗑 حذف</button>`;
+ let facts=a.facts||{};
+ let factLine=[facts.property,facts.area?facts.area+' متر':'',facts.plan||facts.place||'',facts.level?'مستوية':'',facts.distinctive?'موقع مميز':''].filter(Boolean).join('، ');
+ return `<p><span class="pill">${statusAr(x.status)}</span> <span class="pill">${esc(a.category||'')}</span></p>
+ <p><b>فهم نعناع للطلب:</b> ${esc(a.summary||'بانتظار التحليل')}${factLine?'<br><span class="small">البيانات المستخرجة: '+esc(factLine)+'</span>':''}
+ ${(a.missing||[]).length?'<br><span class="small">غير مذكور ولم أخترعه: '+a.missing.map(esc).join('، ')+'</span>':''}</p>
+ <p class="small">${esc(a.honesty||'')}</p>
+ ${(a.outputs||[]).length?'<h3>العروض/المسودات الجاهزة للاستخدام</h3>'+outputHtml(x,entity,a):''}
+ <div id="edit-${entity}-${x.id}" style="display:none"><textarea id="editText-${entity}-${x.id}" placeholder="اكتب تعديلك الجزئي، مثال: أضف قريبة من الخدمات / احذف الأرقام / اختصر"></textarea><button onclick="editItem('${entity}','${x.id}')">رفض بهذا التعديل وإعادة توليد العروض</button></div>
+ <button class="alt" onclick="document.getElementById('edit-${entity}-${x.id}').style.display='block'">✏️ رفض / تعديل جزئي</button><button class="danger" onclick="deleteItem('${entity}','${x.id}')">🗑 حذف</button>`;
 }
+async function outputAct(entity,id,variant,action){
+ try{let d=await api('/api/items/update',{method:'POST',body:JSON.stringify({entity,id,action,variant})});
+  alert(d.honesty||('تم: '+d.status));entity==='task'?loadTasks():loadMessages();loadStats();if(action==='save_output')loadSaved()}
+ catch(e){alert('تعذر: '+e.message)}}
+async function socialOutput(entity,id,variant){
+ let platform=(document.getElementById('draftPlatform')||{}).value||'tiktok';
+ try{let d=await api('/api/items/update',{method:'POST',body:JSON.stringify({entity,id,action:'social_output',variant,platform})});
+  alert(d.honesty);loadDrafts()}catch(e){alert('تعذر: '+e.message)}}
+async function copyOutput(btn){try{await navigator.clipboard.writeText(btn.dataset.body);btn.textContent='✅ نُسخ'}
+ catch(e){let ta=document.createElement('textarea');ta.value=btn.dataset.body;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();btn.textContent='✅ نُسخ'}}
+async function shareOutput(btn){let data={title:btn.dataset.title,text:btn.dataset.body};
+ if(navigator.share){try{await navigator.share(data);return}catch(e){if(e.name==='AbortError')return}}
+ copyOutput(btn);alert('المشاركة المباشرة غير متاحة هنا، نسخت النص لك.')}
+function downloadOutput(btn){let blob=new Blob([btn.dataset.body],{type:'text/plain;charset=utf-8'});
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=btn.dataset.title+'.txt';a.click();URL.revokeObjectURL(a.href)}
+async function loadSaved(){let el=document.getElementById('savedList');if(!el)return;
+ try{let d=await api('/api/outputs/saved');
+ el.innerHTML=d.saved.length?d.saved.map(x=>'<div class="output"><b>'+esc(x.title)+'</b><pre>'+esc(x.body)+'</pre><button class="alt" onclick="copyOutput(this)" data-body="'+esc(x.body)+'">📋 نسخ</button></div>').join(''):'لا عروض محفوظة بعد.'}
+ catch(e){el.textContent='تعذر التحميل'}}
+async function loadDev(){let el=document.getElementById('devStatus');if(!el)return;
+ try{let d=await api('/api/dev/status');
+ let h='<p class="small">'+esc(d.honesty)+'</p><h3>الأدوات والاحتياجات</h3>'+
+  d.tools.map(t=>'<div class="row"><span><b>'+esc(t.name)+'</b><br><span class="small">'+esc(t.why)+'</span></span><span class="pill">'+esc(t.state)+'</span></div>').join('');
+ h+='<h3>اقتراحات بانتظار موافقتك</h3>'+(d.proposals.length?d.proposals.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> <span class="pill">'+esc(x.status)+'</span><p class="small">'+esc(x.why)+(x.result?' — '+esc(x.result):'')+'</p>'+
+  (x.status==='proposed'?'<button onclick="devAct(\''+x.id+'\',\'approve_install\')">✅ أوافق على التثبيت</button><button class="danger" onclick="devAct(\''+x.id+'\',\'reject\')">رفض</button>':'')+'</div>').join(''):'لا اقتراحات بعد.');
+ h+='<h3>سجل التطوير الذاتي</h3>'+(d.log.length?d.log.map(x=>'<div class="row"><span>'+esc(x.detail)+'</span><span class="small">'+new Date(x.created*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا سجل بعد.');
+ el.innerHTML=h}catch(e){el.textContent='تعذر تحميل حالة الأدوات'}}
+async function devAct(id,action){let body={action,id};
+ if(action==='approve_install'){if(!confirm('تثبيت هذه الأداة الآمنة الآن على هذا الجهاز؟'))return;body.confirm=true}
+ try{let d=await api('/api/dev/tools',{method:'POST',body:JSON.stringify(body)});alert(d.detail||('تم: '+d.status))}
+ catch(e){alert('تعذر: '+e.message)}loadDev();loadSystem()}
 async function approveItem(entity,id,method){await api('/api/items/update',{method:'POST',body:JSON.stringify({entity,id,action:'approve',method})});entity==='task'?loadTasks():loadMessages();loadStats()}
-async function editItem(entity,id){let text=document.getElementById(`editText-${entity}-${id}`).value.trim();if(!text)return;await api('/api/items/update',{method:'POST',body:JSON.stringify({entity,id,action:'edit',text})});entity==='task'?loadTasks():loadMessages()}
+async function editItem(entity,id){let text=document.getElementById(`editText-${entity}-${id}`).value.trim();if(!text){alert('اكتب التعديل أولًا');return}
+ try{let d=await api('/api/items/update',{method:'POST',body:JSON.stringify({entity,id,action:'revise',revision:text})});
+ let ch=(d.changes||[]).flat();alert('أعدت توليد العروض. ما تغير: '+(ch.length?ch.join('؛ '):'لا تغيير محدد'));entity==='task'?loadTasks():loadMessages()}
+ catch(e){alert('تعذر التعديل: '+e.message)}}
 async function deleteItem(entity,id){if(!confirm('حذف هذا العنصر نهائيًا؟'))return;await api('/api/items/update',{method:'POST',body:JSON.stringify({entity,id,action:'delete'})});if(entity==='task')loadTasks();else if(entity==='message')loadMessages();else loadLearning();loadStats()}
 async function playAudio(messageId,btn){
  btn.disabled=true;btn.textContent='جارٍ جلب التسجيل…';
@@ -82,12 +140,12 @@ async function playAudio(messageId,btn){
 }
 function audioHtml(messageId){return messageId?`<button onclick="playAudio('${messageId}',this)">▶️ استماع للتسجيل</button><div class="audioBox"></div>`:''}
 async function addTask(){let t=taskText.value.trim();if(!t){taskMsg.textContent='اكتب المهمة أولًا.';return}
- try{await api('/api/messages',{method:'POST',body:JSON.stringify({kind:'text',body:t,as_task:true})});taskText.value='';taskMsg.textContent='وصلت المهمة إلى المهام والوارد مع تحليل أولي وطرق مقترحة بانتظار اعتمادك.';loadStats()}
+ try{await api('/api/messages',{method:'POST',body:JSON.stringify({kind:'text',body:t,as_task:true})});taskText.value='';taskMsg.textContent='وصلت المهمة إلى المهام والوارد، وجهزت 5 عروض/مسودات جاهزة بانتظار اعتمادك.';loadStats()}
  catch(e){pushOp({op_id:crypto.randomUUID(),entity:'task',id:crypto.randomUUID(),title:t,status:'awaiting_approval',updated:Math.floor(Date.now()/1000)});taskMsg.textContent='حفظت محليًا بانتظار المزامنة.'}}
 async function loadTasks(){try{let d=await api('/api/tasks');taskList.innerHTML=d.tasks.length?d.tasks.map(t=>`<div class="item"><h3>${t.kind==='audio'?'🎙 ':''}${esc(t.title)}</h3>${audioHtml(t.message_id)}${analysisHtml(t,'task')}</div>`).join(''):'لا مهام بعد.'}catch(e){taskList.textContent='تعذر التحميل: '+e.message}}
 function addLearning(){let t=learnText.value.trim();if(!t)return;pushOp({op_id:crypto.randomUUID(),entity:'learning',id:crypto.randomUUID(),body:t,updated:Math.floor(Date.now()/1000)});learnText.value='';learnMsg.textContent='حفظ في مساحة التعلم.';setTimeout(()=>{loadLearning();loadStats()},500)}
 async function loadLearning(){try{let d=await api('/api/learning');learnList.innerHTML=d.learning.length?d.learning.map(x=>`<div class="item"><p>${esc(x.body)}</p><button class="danger" onclick="deleteItem('learning','${x.id}')">🗑 حذف هذه المعلومة</button></div>`).join(''):'لا معلومات تعلم بعد.'}catch(e){learnList.textContent='تعذر التحميل.'}}
-async function sendMessage(){if(!msgText.value.trim()){msgStatus.textContent='اكتب الرسالة أولًا.';return}try{await api('/api/messages',{method:'POST',body:JSON.stringify({kind:'text',body:msgText.value})});msgText.value='';msgStatus.textContent='وصلت الرسالة إلى الوارد مع تحليل أولي بانتظار اعتمادك.';loadStats();if(inboxToken)loadMessages()}catch(e){msgStatus.textContent='تعذر الإرسال: '+e.message}}
+async function sendMessage(){if(!msgText.value.trim()){msgStatus.textContent='اكتب الرسالة أولًا.';return}try{await api('/api/messages',{method:'POST',body:JSON.stringify({kind:'text',body:msgText.value})});msgText.value='';msgStatus.textContent='وصلت الرسالة إلى الوارد والمهام، وجهزت العروض/المسودات بانتظار اعتمادك.';loadStats();if(inboxToken)loadMessages()}catch(e){msgStatus.textContent='تعذر الإرسال: '+e.message}}
 async function unlockInbox(){try{let d=await api('/api/inbox/unlock',{method:'POST',body:JSON.stringify({code:inboxCode.value})});inboxToken=d.inbox_token;inboxCode.value='';inboxMsg.textContent='فتح الوارد.';loadMessages()}catch(e){inboxMsg.textContent='تعذر فتح الوارد: '+e.message}}
 async function loadMessages(){if(!inboxToken)return;try{let m=await api('/api/messages',{headers:{'X-Inbox-Token':inboxToken}});
  messages.innerHTML=m.messages.length?m.messages.map(x=>`<div class="item"><h3>${x.kind==='audio'?'🎙 تسجيل صوتي':esc(x.body)}</h3>${x.kind==='audio'?audioHtml(x.id):''}${x.transcript?'<p><b>النص المنسوخ:</b> '+esc(x.transcript)+'</p>':''}${x.kind==='audio'?`<button class="alt" onclick="transcribeMsg('${x.id}',this)">📝 نسخ صوتي</button>`:''}${x.task_id?'<p class="small">مرتبطة بمهمة وتظهر أيضًا في المهام.</p>':''}${analysisHtml(x,'message')}</div>`).join(''):'الوارد فارغ.'}catch(e){messages.textContent='تعذر تحميل الوارد: '+e.message}}
