@@ -46,6 +46,10 @@ def db():
         have={r[1] for r in c.execute(f"PRAGMA table_info({table})")}
         for col,typ in cols.items():
             if col not in have: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+    for r in c.execute("SELECT id,kind,body FROM messages WHERE analysis IS NULL OR analysis=''").fetchall():
+        c.execute("UPDATE messages SET analysis=?,status=COALESCE(status,'awaiting_approval') WHERE id=?",(json.dumps(analyze(r["body"] if r["kind"]=="text" else "",r["kind"]),ensure_ascii=False),r["id"]))
+    for r in c.execute("SELECT id,title,kind FROM tasks WHERE analysis IS NULL OR analysis=''").fetchall():
+        c.execute("UPDATE tasks SET analysis=?,status=CASE WHEN status IS NULL OR status='new' THEN 'awaiting_approval' ELSE status END WHERE id=?",(json.dumps(analyze(r["title"] if r["kind"]!="audio" else "",r["kind"] or "text"),ensure_ascii=False),r["id"]))
     if INBOX_CODE:
         salt, h = code_hash(INBOX_CODE)
         c.execute("INSERT OR REPLACE INTO settings VALUES('inbox_salt',?)",(salt,))
