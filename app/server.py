@@ -7,6 +7,7 @@ from urllib.parse import urlparse, parse_qs
 import naanaa_core as core
 import phone_companion as phone
 import studio
+import connectors
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -214,6 +215,9 @@ class H(BaseHTTPRequestHandler):
             if p=="/api/bridge/tasks":
                 return self.send_json({"tasks":[dict(r) for r in c.execute("SELECT * FROM tasks ORDER BY updated DESC LIMIT 100")]})
             return self.send_json({"error":"not_found"},404)
+        if p=="/api/canva/callback":
+            out=connectors.canva_callback(c,DATA,q.get("code",[""])[0],q.get("state",[""])[0])
+            return self.send_json(out,200 if out.get("ok") else 400)
         if p=="/api/health": return self.send_json({"ok":True,"service":"naanaa","version":app_version(),"time":now(),"email_configured":bool(ALLOWED_EMAIL),"inbox_configured":bool(c.execute("SELECT v FROM settings WHERE k='inbox_hash'").fetchone())})
         a=self.require(c)
         if not a: return
@@ -273,6 +277,17 @@ class H(BaseHTTPRequestHandler):
                 "honesty":"حزم مفتوحة المصدر من قائمة ثابتة، بحالة وترخيص ومصدر حقيقي. التثبيت الكامل والتحديث الأسبوعي تلقائي بعد موافقتك، والاختياري فشله لا يكسر نعناع."})
         if p=="/api/studio/status":
             return self.send_json({"templates":studio.DESIGN_TEMPLATES,"sizes":list(studio.SIZES),**studio.studio_status()})
+        if p=="/api/connectors":
+            return self.send_json({"connectors":connectors.registry(DATA),"canva":connectors.canva_status(DATA),
+                "browser":connectors.browser_status(),"aivideo_jobs":connectors.aivideo_jobs(c),
+                "browser_tasks":connectors.browser_tasks(c),"app":connectors.app_package(ROOT.parent),
+                "honesty":"لا اتصال يُدّعى قبل اختبار فعلي؛ المفاتيح في البيئة فقط، وCanva عبر OAuth رسمي بموافقتك."})
+        if p=="/api/app/companion.apk":
+            f=ROOT.parent/"android-companion"/"naanaa-companion.apk"
+            if not f.is_file(): return self.send_json({"error":"apk_not_built","detail":"APK غير موجود على هذا الخادم بعد."},404)
+            b=f.read_bytes(); self.send_response(200); self.send_header("Content-Type","application/vnd.android.package-archive")
+            self.send_header("Content-Disposition","attachment; filename=naanaa-companion.apk")
+            self.send_header("Content-Length",str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p=="/api/code/projects":
             return self.send_json({"projects":studio.list_projects(DATA)})
         if p=="/api/code/files":
@@ -648,6 +663,22 @@ class H(BaseHTTPRequestHandler):
                 devlog(c,"tool_install",f"{row['name']}: {res['detail']}"); c.commit()
                 return self.send_json({"ok":res["ok"],"status":st,"detail":res["detail"]})
             return self.send_json({"error":"bad_action"},400)
+        if p=="/api/connectors/test":
+            return self.send_json(connectors.test_connector(c,DATA,str(data.get("id",""))))
+        if p=="/api/connectors/add":
+            if not data.get("confirm"): return self.send_json({"error":"approval_required","detail":"إضافة موصل تحتاج موافقتك الصريحة"},403)
+            out=connectors.add_connector(DATA,data); devlog(c,"connector_add",str(data.get("name",""))[:80]); c.commit()
+            return self.send_json(out,200 if out.get("ok") else 400)
+        if p=="/api/aivideo":
+            out=connectors.aivideo_submit(c,DATA,data.get("prompt",""),str(data.get("provider","custom")),bool(data.get("confirm")))
+            devlog(c,"aivideo",out.get("detail","")[:160]); c.commit()
+            return self.send_json(out,403 if out.get("needs_confirm") else 200 if out.get("ok") else 400)
+        if p=="/api/canva/connect":
+            return self.send_json(connectors.canva_connect_url(c,DATA))
+        if p=="/api/browser/task":
+            out=connectors.browser_task(c,data.get("url",""),data.get("goal",""),bool(data.get("confirm")))
+            devlog(c,"browser",str(data.get("url",""))[:160]); c.commit()
+            return self.send_json(out,403 if out.get("needs_confirm") else 200 if out.get("ok") else 400)
         if p=="/api/studio/design":
             out=studio.make_design(data,UPLOADS)
             if "error" not in out: devlog(c,"design","صممت تصميمًا محليًا: "+str(data.get("title",""))[:80]); c.commit()

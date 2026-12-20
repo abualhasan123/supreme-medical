@@ -103,7 +103,23 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 <input id="workSearch" placeholder="ابحث في المهام والرسائل والتعلم والمشاريع">
 <button onclick="searchWork()">بحث</button><div id="workHits"></div></div></section>
 <section id="devices" class="page"><div class="card"><h1>الأجهزة</h1><p id="deviceInfo">سجل الأجهزة يظهر للقائد فقط.</p><div id="deviceList"></div><button class="alt" onclick="loadDevices()">تحديث</button></div></section>
-</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">النواة</div><div data-p="phone" onclick="show('phone');loadPhone();loadWaReplies()">الجوال</div><div data-p="studio" onclick="show('studio');loadStudio()">الاستوديو</div><div data-p="code" onclick="show('code');loadCode()">البرمجة</div><div data-p="work" onclick="show('work');loadWork()">بيئة العمل</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
+<section id="connectors" class="page">
+<div class="card"><h1>🔌 الموصلات والأدوات المجانية</h1><p>حالة حقيقية وحدود وترخيص لكل أداة، واختبار اتصال فعلي. المفاتيح في البيئة فقط، ولا اتصال يُدّعى قبل نجاح الاختبار.</p><div id="connList">جارٍ التحميل…</div></div>
+<div class="card"><h2>🎬 توليد فيديو ذكاء اصطناعي</h2><textarea id="aiVideoPrompt" placeholder="صف الفيديو المطلوب"></textarea>
+<select id="aiVideoProvider"><option value="custom">مزود مخصص</option><option value="replicate">Replicate</option><option value="fal">fal.ai</option><option value="runway">Runway</option><option value="luma">Luma</option></select>
+<button onclick="submitAiVideo()">إرسال بموافقتي (قد يستهلك رصيدًا)</button><p id="aiVideoMsg"></p><div id="aiVideoJobs"></div>
+<p class="small">بلا مفتاح تبقى المهمة في الانتظار، والبديل المحلي FFmpeg في الاستوديو.</p></div>
+<div class="card"><h2>🎨 ربط Canva بحسابك</h2><p id="canvaState">جارٍ الفحص…</p><button onclick="connectCanva()">ربط Canva عبر OAuth الرسمي</button>
+<p class="small">توافق بحسابك بالبريد في صفحة Canva؛ لا كلمة مرور هنا أبدًا.</p></div>
+<div class="card"><h2>🌐 متصفح نعناع الخاص</h2><p id="browserState"></p><input id="browserUrl" placeholder="https://example.com"><input id="browserGoal" placeholder="هدف المهمة">
+<button onclick="browserTask()">فتح وقراءة بموافقتي</button><p id="browserMsg"></p><div id="browserTasks"></div><div id="usServers"></div></div>
+<div class="card"><h2>📱 التطبيق الرئيسي الحقيقي</h2><div id="appPackage"></div>
+<button onclick="installBtn.click()">تثبيت نعناع كتطبيق (PWA)</button> <a href="/api/app/companion.apk"><button class="alt">تنزيل رفيق APK للصلاحيات</button></a></div>
+<div class="card"><h2>➕ إضافة موصل مستقبلي</h2><input id="newConnId" placeholder="المعرف بالإنجليزية"><input id="newConnName" placeholder="الاسم">
+<input id="newConnEnv" placeholder="متغير المفتاح NAANAA_..."><input id="newConnTest" placeholder="رابط اختبار اختياري">
+<button onclick="addConnector()">إضافة بموافقتي</button><p id="newConnMsg"></p></div>
+</section>
+</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">النواة</div><div data-p="phone" onclick="show('phone');loadPhone();loadWaReplies()">الجوال</div><div data-p="studio" onclick="show('studio');loadStudio()">الاستوديو</div><div data-p="code" onclick="show('code');loadCode()">البرمجة</div><div data-p="work" onclick="show('work');loadWork()">بيئة العمل</div><div data-p="connectors" onclick="show('connectors');loadConnectors()">الموصلات</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
 <script>
 let token=localStorage.naanaa_token||'',inboxToken='',deferredInstall=null,currentPage='home';
 let fp=localStorage.naanaa_fp;if(!fp){fp=crypto.randomUUID();localStorage.naanaa_fp=fp}
@@ -431,4 +447,18 @@ async function loadUpdates(){let el=document.getElementById('updateLog');if(!el)
 async function refreshAll(){if(!token)return;await syncNow();loadStats();if(currentPage==='tasks')loadTasks();if(currentPage==='learn')loadLearning();if(currentPage==='inbox'&&inboxToken)loadMessages()}
 setInterval(refreshAll,15000);
 if(token){show('home');refreshAll()}
+
+async function loadConnectors(){try{let d=await api('/api/connectors');
+connList.innerHTML=d.connectors.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.category)+'<br><span class="small">'+esc(x.state)+' | '+esc(x.limits)+' | '+esc(x.license)+(x.env.length?' | '+esc(x.env.join('، ')):'')+'</span></span><button class="alt" onclick="testConnector(\''+x.id+'\',this)">اختبار</button></div>').join('');
+canvaState.textContent=d.canva.detail;browserState.textContent=d.browser.detail;
+aiVideoJobs.innerHTML=d.aivideo_jobs.map(j=>'<div class="row"><span>'+esc(j.prompt)+'<br><span class="small">'+esc(j.status)+' — '+esc(j.detail)+'</span></span></div>').join('')||'<p>لا مهام فيديو AI بعد.</p>';
+browserTasks.innerHTML=d.browser_tasks.map(t=>'<div class="row"><span>'+esc(t.url)+'<br><span class="small">'+esc(t.status)+' — '+esc((t.result||'').slice(0,240))+'</span></span></div>').join('');
+usServers.innerHTML='<h3>خيارات خادم أمريكي</h3>'+d.browser.us_server_options.map(o=>'<div class="row"><span><b>'+esc(o.name)+'</b><br><span class="small">'+esc(o.note)+'</span></span><span class="pill">'+esc(o.cost)+'</span></div>').join('');
+let a=d.app;appPackage.innerHTML='<p><b>PWA:</b> '+esc(a.pwa.install)+'<br>'+a.pwa.benefits.map(esc).join('، ')+'<br><span class="small">المتطلبات: '+a.pwa.requirements.map(esc).join('، ')+'</span></p><p><b>رفيق APK:</b> '+(a.apk.available?'جاهز للتنزيل':'غير موجود على هذا الخادم')+'<br>'+a.apk.benefits.map(esc).join('، ')+'<br><span class="small">المتطلبات: '+a.apk.requirements.map(esc).join('، ')+'</span></p><p class="small">'+esc(a.main_native_note)+'</p>';
+}catch(e){connList.textContent='تعذر التحميل: '+e.message}}
+async function testConnector(id,btn){btn.textContent='جارٍ الاختبار…';try{let d=await api('/api/connectors/test',{method:'POST',body:JSON.stringify({id})});btn.textContent=d.ok?'✅ يعمل':'⚠️ '+d.detail.slice(0,60)}catch(e){btn.textContent='فشل: '+e.message}}
+async function submitAiVideo(){try{let d=await api('/api/aivideo',{method:'POST',body:JSON.stringify({prompt:aiVideoPrompt.value,provider:aiVideoProvider.value,confirm:true})});aiVideoMsg.textContent=d.detail;loadConnectors()}catch(e){aiVideoMsg.textContent=e.message}}
+async function connectCanva(){try{let d=await api('/api/canva/connect',{method:'POST',body:'{}'});if(d.url)location.href=d.url;else canvaState.textContent=d.detail}catch(e){canvaState.textContent=e.message}}
+async function browserTask(){try{let d=await api('/api/browser/task',{method:'POST',body:JSON.stringify({url:browserUrl.value,goal:browserGoal.value,confirm:true})});browserMsg.textContent=d.detail+' '+(d.result||'').slice(0,500);loadConnectors()}catch(e){browserMsg.textContent=e.message}}
+async function addConnector(){try{let d=await api('/api/connectors/add',{method:'POST',body:JSON.stringify({id:newConnId.value,name:newConnName.value,env:newConnEnv.value?[newConnEnv.value]:[],test_url:newConnTest.value,confirm:true})});newConnMsg.textContent=d.detail;loadConnectors()}catch(e){newConnMsg.textContent=e.message}}
 </script></html>
