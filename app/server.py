@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Naanaa local server: Python stdlib + SQLite. No paid dependencies."""
-import base64, hashlib, hmac, json, mimetypes, os, secrets, sqlite3, time, uuid
+import base64, hashlib, re, hmac, json, mimetypes, os, secrets, sqlite3, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+import naanaa_core as core
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -41,8 +42,9 @@ def db():
     CREATE TABLE IF NOT EXISTS learning(id TEXT PRIMARY KEY,body TEXT,device_id TEXT,created INTEGER,updated INTEGER);
     CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT,op_id TEXT UNIQUE,entity TEXT,entity_id TEXT,action TEXT,payload TEXT,device_id TEXT,created INTEGER);
     CREATE TABLE IF NOT EXISTS inbox_sessions(token_hash TEXT PRIMARY KEY,expires INTEGER);
+    CREATE TABLE IF NOT EXISTS drafts(id TEXT PRIMARY KEY,platform TEXT,title TEXT,body TEXT,scheduled_at TEXT,status TEXT,created INTEGER,updated INTEGER);
     """)
-    for table,cols in {"messages":{"status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"}}.items():
+    for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"}}.items():
         have={r[1] for r in c.execute(f"PRAGMA table_info({table})")}
         for col,typ in cols.items():
             if col not in have: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
@@ -89,8 +91,24 @@ class H(BaseHTTPRequestHandler):
         if not f.is_file(): f=STATIC/"index.html"
         b=f.read_bytes(); self.send_response(200); self.send_header("Content-Type",mimetypes.guess_type(f)[0] or "application/octet-stream")
         self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
+    def bridge_ok(self):
+        t=os.environ.get("NAANAA_BRIDGE_TOKEN","").strip()
+        return bool(t) and hmac.compare_digest(self.headers.get("X-Bridge-Token",""),t)
     def api_get(self,p,q):
         c=db()
+        if p=="/api/whatsapp/webhook":
+            vt=os.environ.get("NAANAA_WHATSAPP_VERIFY_TOKEN","").strip()
+            if vt and q.get("hub.verify_token",[""])[0]==vt:
+                b=q.get("hub.challenge",[""])[0].encode(); self.send_response(200)
+                self.send_header("Content-Type","text/plain"); self.send_header("Content-Length",str(len(b))); self.end_headers(); return self.wfile.write(b)
+            return self.send_json({"error":"verify_failed"},403)
+        if p.startswith("/api/bridge/"):
+            if not self.bridge_ok(): return self.send_json({"error":"bridge_unauthorized"},401)
+            if p=="/api/bridge/status":
+                return self.send_json({"ok":True,"service":"naanaa-agent","tasks":c.execute("SELECT COUNT(*) FROM tasks").fetchone()[0],"awaiting_approval":c.execute("SELECT COUNT(*) FROM tasks WHERE status='awaiting_approval'").fetchone()[0],"system":core.system_status((c.execute("SELECT v FROM settings WHERE k='whatsapp_number'").fetchone() or [None])[0],True)})
+            if p=="/api/bridge/tasks":
+                return self.send_json({"tasks":[dict(r) for r in c.execute("SELECT * FROM tasks ORDER BY updated DESC LIMIT 100")]})
+            return self.send_json({"error":"not_found"},404)
         if p=="/api/health": return self.send_json({"ok":True,"service":"naanaa","time":now(),"email_configured":bool(ALLOWED_EMAIL),"inbox_configured":bool(c.execute("SELECT v FROM settings WHERE k='inbox_hash'").fetchone())})
         a=self.require(c)
         if not a: return
@@ -107,7 +125,7 @@ class H(BaseHTTPRequestHandler):
             t=self.headers.get("X-Inbox-Token","")
             r=c.execute("SELECT * FROM inbox_sessions WHERE token_hash=? AND expires>?",(digest(t),now())).fetchone() if t else None
             if not r: return self.send_json({"error":"inbox_locked"},403)
-            return self.send_json({"messages":[dict(x) for x in c.execute("SELECT id,kind,body,file_name,mime,device_id,created,updated,status,analysis,approved_method,task_id,duration FROM messages ORDER BY created DESC")]})
+            return self.send_json({"messages":[dict(x) for x in c.execute("SELECT id,kind,body,file_name,mime,device_id,created,updated,status,analysis,approved_method,task_id,duration,transcript,source FROM messages ORDER BY created DESC")]})
         if p.startswith("/api/messages/") and p.endswith("/audio"):
             t=self.headers.get("X-Inbox-Token","")
             inbox_ok=t and c.execute("SELECT 1 FROM inbox_sessions WHERE token_hash=? AND expires>?",(digest(t),now())).fetchone()
@@ -115,6 +133,15 @@ class H(BaseHTTPRequestHandler):
             mid=p.split("/")[3]; r=c.execute("SELECT * FROM messages WHERE id=?",(mid,)).fetchone()
             if not r or not r["file_name"]: return self.send_json({"error":"not_found"},404)
             f=UPLOADS/r["file_name"]; b=f.read_bytes(); self.send_response(200); self.send_header("Content-Type",r["mime"] or "audio/webm"); self.send_header("Content-Length",str(len(b))); self.end_headers(); return self.wfile.write(b)
+        if p=="/api/system/status":
+            num=(c.execute("SELECT v FROM settings WHERE k='whatsapp_number'").fetchone() or [None])[0]
+            return self.send_json(core.system_status(num,bool(os.environ.get("NAANAA_BRIDGE_TOKEN","").strip())))
+        if p=="/api/social/drafts":
+            return self.send_json({"drafts":[dict(r) for r in c.execute("SELECT * FROM drafts ORDER BY updated DESC")]})
+        if p.startswith("/api/files/"):
+            name=Path(p.split("/")[-1]).name; f=UPLOADS/name
+            if not f.is_file(): return self.send_json({"error":"not_found"},404)
+            b=f.read_bytes(); self.send_response(200); self.send_header("Content-Type",mimetypes.guess_type(f)[0] or "application/octet-stream"); self.send_header("Content-Length",str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p=="/api/sync":
             since=int(q.get("since",["0"])[0]); rows=[]
             for r in c.execute("SELECT * FROM events WHERE seq>? ORDER BY seq LIMIT 500",(since,)):
@@ -125,6 +152,36 @@ class H(BaseHTTPRequestHandler):
         p=urlparse(self.path).path; c=db()
         try: data=self.body()
         except Exception: return self.send_json({"error":"bad_json_or_too_large"},400)
+        if p=="/api/whatsapp/webhook":
+            # Official-provider incoming webhook: store to inbox with analysis, never auto-reply.
+            texts=[]
+            try:
+                for entry in data.get("entry",[]):
+                    for ch in entry.get("changes",[]):
+                        for m in ch.get("value",{}).get("messages",[]):
+                            texts.append((m.get("from",""),(m.get("text") or {}).get("body","")))
+            except Exception: pass
+            if not texts and data.get("Body"): texts=[(data.get("From",""),data.get("Body",""))]
+            for sender,body in texts:
+                if not body: continue
+                mid=str(uuid.uuid4())
+                c.execute("INSERT INTO messages(id,kind,body,device_id,created,updated,status,analysis,source) VALUES(?,?,?,?,?,?,?,?,?)",(mid,"text",body,sender,now(),now(),"awaiting_approval",json.dumps(analyze(body),ensure_ascii=False),"whatsapp"))
+                event(c,None,"message",mid,"create",{"source":"whatsapp"},sender)
+            c.commit(); return self.send_json({"ok":True,"stored":len(texts)})
+        if p.startswith("/api/bridge/"):
+            if not self.bridge_ok(): return self.send_json({"error":"bridge_unauthorized"},401)
+            if p=="/api/bridge/tasks":
+                title=str(data.get("title","")).strip()[:500]
+                if not title: return self.send_json({"error":"empty_title"},400)
+                tid=str(uuid.uuid4()); analysis=json.dumps(analyze(title),ensure_ascii=False)
+                c.execute("INSERT INTO tasks(id,title,status,device_id,created,updated,kind,analysis,source) VALUES(?,?,?,?,?,?,?,?,?)",(tid,title,"awaiting_approval","assistant",now(),now(),"text",analysis,"assistant"))
+                event(c,None,"task",tid,"create",{"title":title,"source":"assistant"},"assistant"); c.commit()
+                return self.send_json({"ok":True,"id":tid,"status":"awaiting_approval","analysis":json.loads(analysis)})
+            if p.startswith("/api/bridge/tasks/") and p.endswith("/result"):
+                tid=p.split("/")[4]; st=str(data.get("status","in_progress"))[:40]
+                c.execute("UPDATE tasks SET status=?,result=?,updated=? WHERE id=?",(st,str(data.get("result",""))[:10000],now(),tid)); c.commit()
+                return self.send_json({"ok":True,"id":tid,"status":st})
+            return self.send_json({"error":"not_found"},404)
         if p=="/api/login":
             email=str(data.get("email","")).strip().lower(); fp=str(data.get("fingerprint","")).strip(); name=str(data.get("device_name","جهاز")).strip()[:80] or "جهاز"
             if not ALLOWED_EMAIL: return self.send_json({"error":"email_not_configured"},503)
@@ -176,6 +233,70 @@ class H(BaseHTTPRequestHandler):
                 c.execute("INSERT OR IGNORE INTO tasks(id,title,status,device_id,created,updated,kind,message_id,analysis) VALUES(?,?,?,?,?,?,?,?,?)",(task_id,title,"awaiting_approval",dev["id"],now(),now(),kind,mid,analysis))
                 event(c,None,"task",task_id,"create",{"title":title,"kind":kind,"message_id":mid},dev["id"])
             event(c,data.get("op_id"),"message",mid,"create",{"kind":kind,"task_id":task_id},dev["id"]); c.commit(); return self.send_json({"ok":True,"id":mid,"task_id":task_id,"analysis":json.loads(analysis),"status":"awaiting_approval"})
+        if p=="/api/chat":
+            msg=str(data.get("message","")).strip()[:8000]
+            if not msg: return self.send_json({"error":"empty_message"},400)
+            memory=[r["body"] for r in c.execute("SELECT body FROM learning ORDER BY updated DESC LIMIT 20")]
+            reply,provider,attempts=core.chat(msg,memory)
+            return self.send_json({"reply":reply,"provider":provider,"attempts":attempts,
+                "honesty":"رد نموذج فعلي" if provider!="local" else "وضع محلي دون نموذج مرتبط: تجهيز وطرق، لا تنفيذ مدّعى"})
+        if p=="/api/system/test":
+            comp=str(data.get("component",""))
+            if comp.startswith("ai:"):
+                prov=next((x for x in core.ai_providers() if x["id"]==comp[3:]),None)
+                if not prov: return self.send_json({"error":"unknown_provider"},400)
+                return self.send_json({"component":comp,**core.test_provider(prov)})
+            if comp=="stt": return self.send_json({"component":comp,"ok":core.stt_status()["configured"],"detail":core.stt_status()["detail"]})
+            if comp=="whatsapp":
+                num=(c.execute("SELECT v FROM settings WHERE k='whatsapp_number'").fetchone() or [None])[0]
+                st=core.whatsapp_status(num); return self.send_json({"component":comp,"ok":st["provider_configured"] and st["number_saved"],"detail":st["state"]})
+            if comp=="bridge": return self.send_json({"component":comp,"ok":bool(os.environ.get("NAANAA_BRIDGE_TOKEN","").strip()),"detail":"توكن الجسر مضبوط في البيئة" if os.environ.get("NAANAA_BRIDGE_TOKEN","").strip() else "ينتظر NAANAA_BRIDGE_TOKEN في البيئة"})
+            if comp.startswith("social:"):
+                st=next((x for x in core.social_status() if x["id"]==comp[7:]),None)
+                if not st: return self.send_json({"error":"unknown_platform"},400)
+                return self.send_json({"component":comp,"ok":st["configured"],"detail":st["state"]})
+            return self.send_json({"error":"unknown_component"},400)
+        if p=="/api/tools/run":
+            out=core.run_tool(str(data.get("tool","")),data.get("input") or {},UPLOADS)
+            return self.send_json(out,400 if "error" in out else 200)
+        if p.startswith("/api/messages/") and p.endswith("/transcribe"):
+            mid=p.split("/")[3]; r=c.execute("SELECT * FROM messages WHERE id=?",(mid,)).fetchone()
+            if not r or not r["file_name"]: return self.send_json({"error":"not_found"},404)
+            try: text=core.transcribe(UPLOADS/r["file_name"])
+            except RuntimeError as e: return self.send_json({"error":"stt_not_ready","detail":str(e)},503)
+            analysis=json.dumps(analyze(text),ensure_ascii=False)
+            c.execute("UPDATE messages SET transcript=?,analysis=?,updated=? WHERE id=?",(text,analysis,now(),mid))
+            if r["task_id"]: c.execute("UPDATE tasks SET title=?,analysis=?,updated=? WHERE id=?",(text[:500],analysis,now(),r["task_id"]))
+            c.commit(); return self.send_json({"ok":True,"transcript":text,"analysis":json.loads(analysis)})
+        if p=="/api/social/drafts":
+            action=str(data.get("action","create"))
+            if action=="create":
+                did=str(uuid.uuid4())
+                c.execute("INSERT INTO drafts VALUES(?,?,?,?,?,?,?,?)",(did,str(data.get("platform","tiktok"))[:30],str(data.get("title",""))[:200],str(data.get("body",""))[:8000],str(data.get("scheduled_at",""))[:40],"draft",now(),now())); c.commit()
+                return self.send_json({"ok":True,"id":did,"status":"draft"})
+            did=data.get("id"); row=c.execute("SELECT * FROM drafts WHERE id=?",(did,)).fetchone()
+            if not row: return self.send_json({"error":"not_found"},404)
+            if action=="delete": c.execute("DELETE FROM drafts WHERE id=?",(did,)); c.commit(); return self.send_json({"ok":True})
+            if action=="approve": c.execute("UPDATE drafts SET status='approved',updated=? WHERE id=?",(now(),did)); c.commit(); return self.send_json({"ok":True,"status":"approved"})
+            if action=="schedule":
+                c.execute("UPDATE drafts SET scheduled_at=?,status='scheduled',updated=? WHERE id=?",(str(data.get("scheduled_at",""))[:40],now(),did)); c.commit(); return self.send_json({"ok":True,"status":"scheduled"})
+            if action=="publish":
+                if row["status"] not in ("approved","scheduled"): return self.send_json({"error":"approval_required","detail":"اعتمد المسودة أولًا قبل أي نشر"},403)
+                if not data.get("confirm"): return self.send_json({"error":"confirm_required","detail":"النشر يحتاج تأكيدًا صريحًا"},403)
+                try: res=core.social_publish(row["platform"],dict(row))
+                except RuntimeError as e: return self.send_json({"error":"not_connected","detail":str(e)},503)
+                c.execute("UPDATE drafts SET status='published',updated=? WHERE id=?",(now(),did)); c.commit()
+                return self.send_json({"ok":True,"status":"published","result":res})
+            return self.send_json({"error":"bad_action"},400)
+        if p=="/api/whatsapp/settings":
+            num=re.sub(r"[^0-9+]","",str(data.get("number","")))[:20]
+            c.execute("INSERT OR REPLACE INTO settings VALUES('whatsapp_number',?)",(num,)); c.commit()
+            return self.send_json({"ok":True,**core.whatsapp_status(num)})
+        if p=="/api/whatsapp/send":
+            if not data.get("confirm"): return self.send_json({"error":"confirm_required","detail":"الإرسال يحتاج تأكيدًا صريحًا"},403)
+            try: res=core.whatsapp_send(str(data.get("to","")),str(data.get("text",""))[:4000])
+            except RuntimeError as e: return self.send_json({"error":"not_connected","detail":str(e)},503)
+            return self.send_json({"ok":True,"result":res})
         if p=="/api/items/update":
             entity=data.get("entity"); eid=data.get("id"); action=data.get("action")
             table={"task":"tasks","message":"messages","learning":"learning"}.get(entity)
