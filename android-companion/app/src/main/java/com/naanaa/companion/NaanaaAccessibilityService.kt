@@ -47,7 +47,7 @@ class NaanaaAccessibilityService : AccessibilityService() {
         while (running) {
             try {
                 if (token().isNotEmpty()) {
-                    http("POST", "/api/phone/companion/heartbeat", "{}")
+                    Net.heartbeat(this)
                     val data = JSONObject(http("GET", "/api/phone/actions/pending"))
                     val actions = data.optJSONArray("actions")
                     if (actions != null) for (i in 0 until actions.length()) {

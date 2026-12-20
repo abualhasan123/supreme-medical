@@ -49,8 +49,8 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 <input id="waNumber" placeholder="رقم واتساب لاحقًا بصيغة دولية"><button onclick="saveWa()">حفظ الرقم في الإعدادات</button><div id="waStatus"></div></div>
 </section>
 <section id="phone" class="page">
-<div class="card"><h1>📱 الجوال والصلاحيات</h1><p class="small">رفيق أندرويد عبر Termux:API والتحكم بالشاشة عبر خدمة إمكانية الوصول الرسمية. كل صلاحية تمنحها من أندرويد، والحساس بموافقتك كل مرة، ولا تجاوز لقفل الشاشة.</p>
-<div id="phoneStatus">جارٍ التحميل…</div><button class="alt" onclick="loadPhone()">تحديث حالة الجوال</button></div>
+<div class="card"><h1>📱 الجوال والصلاحيات</h1><p class="small">رفيق نعناع APK بصلاحيات كاملة تمنحها أنت: تحكم بالشاشة وإشعارات ومناداة وكاميرا وموقع وجهات وSMS واتصال وملفات وتشغيل خلفي وإقلاع، مع إيقاف طارئ. كل صلاحية تمنحها من أندرويد، والحساس بموافقتك كل مرة، ولا تجاوز لقفل الشاشة.</p>
+<div id="companionBox">جارٍ تحميل حالة رفيق نعناع…</div><div id="phoneStatus">جارٍ التحميل…</div><button class="alt" onclick="loadPhone()">تحديث حالة الجوال</button></div>
 <div class="card"><h2>🎙 المناداة الصوتية</h2><p class="small" id="wakeHonesty">لا استماع دائم خفي: الاستماع بزر ظاهر ومؤشر أحمر، وكلمة التنبيه تُفحص محليًا.</p>
 <input id="wakeWord" placeholder="كلمة المناداة، مثال: يا نعناع"><button onclick="saveWake()">حفظ كلمة المناداة</button>
 <button id="wakeBtn" onclick="toggleWakeListen()">🎙 استمع لمناداتي</button><p id="wakeStatus"></p></div>
@@ -242,6 +242,14 @@ async function transcribeMsg(id,btn){btn.disabled=true;btn.textContent='جارٍ
 async function loadPhone(){try{let d=await api('/api/phone/status');
  wakeWord.value=d.wake.word;wakeHonesty.textContent=d.wake.honesty+' '+d.wake.browser_speech;
  a11yState.textContent=d.accessibility.state+' | إجراءات معلقة: '+d.accessibility.pending;
+ let cp=d.accessibility.permissions||{};
+ let permNames={accessibility:'التحكم بالشاشة',notification_listener:'قراءة الإشعارات',notifications:'الإشعارات',microphone:'الميكروفون والمناداة',camera:'الكاميرا',location:'الموقع',contacts:'جهات الاتصال',sms:'SMS',call:'الاتصال',media:'الملفات',wake_enabled:'المناداة مفعّلة'};
+ companionBox.innerHTML='<p>'+(d.accessibility.connected?'✅ رفيق نعناع (APK) متصل':'⏳ رفيق نعناع (APK) غير متصل بعد')+'</p>'+
+  Object.keys(permNames).map(k=>'<div class="row"><span>'+(cp[k]?'✅':'⬜')+' '+permNames[k]+'</span><span class="pill">'+(cp[k]?'ممنوحة':'غير ممنوحة')+'</span></div>').join('')+
+  '<p class="small">المنح يكون من تطبيق «رفيق نعناع» نفسه بضغطة واحدة لكل صلاحية، ثم تظهر هنا حقيقية من نبضة الرفيق.</p>'+
+  '<a href="'+esc(d.accessibility.apk_url)+'" download><button>⬇️ تنزيل رفيق نعناع APK</button></a>'+
+  '<button class="alt" onclick="testPhone(\'accessibility\',this)">اختبار اتصال الرفيق</button>'+
+  '<button class="alt" onclick="loadPhone()">تحديث الصلاحيات</button>';
  phoneStatus.innerHTML='<p>'+esc(d.phone.state)+'</p><p class="small">'+esc(d.phone.honesty)+'</p>'+
   d.phone.capabilities.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b>'+(x.sensitive?' 🔒':'')+'<br><span class="small">'+esc(x.why)+'<br>الصلاحية: '+esc(x.permission)+'<br>'+esc(x.state)+'</span></span><button class="alt" onclick="testPhone(\''+x.id+'\',this)">اختبار</button></div>').join('')+
   '<h3>حالة كل الأدوات والربط</h3><p class="small">نواة الذكاء والأدوات التخصصية والسوشيال وواتساب والجسر في صفحة «النواة» بحالة حقيقية وزر اختبار لكل واحد.</p>';

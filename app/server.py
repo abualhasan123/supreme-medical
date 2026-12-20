@@ -55,11 +55,16 @@ def wake_word(c):
     r=c.execute("SELECT v FROM settings WHERE k='wake_word'").fetchone()
     return (r[0] if r and r[0] else os.environ.get("NAANAA_WAKE_WORD","").strip() or phone.DEFAULT_WAKE)
 
+APK_URL="https://github.com/abualhasan123/supreme-medical/releases/download/naanaa-companion/naanaa-companion.apk"
 def companion_status(c):
     r=c.execute("SELECT v FROM settings WHERE k='companion_last_seen'").fetchone()
     last=int(r[0]) if r and r[0] else 0
     connected=bool(last and now()-last<30)
-    return {"connected":connected,"last_seen":last or None,
+    pr=c.execute("SELECT v FROM settings WHERE k='companion_permissions'").fetchone()
+    try: perms=json.loads(pr[0]) if pr and pr[0] else {}
+    except Exception: perms={}
+    return {"connected":connected,"last_seen":last or None,"permissions":perms,
+            "apk_url":APK_URL,
             "pending":c.execute("SELECT COUNT(*) FROM phone_actions WHERE status='pending'").fetchone()[0],
             "state":("رفيق إمكانية الوصول متصل وينفذ الإجراءات المعتمدة" if connected else
                      "ينتظر تثبيت رفيق نعناع (APK) وتفعيل خدمته يدويًا من إعدادات أندرويد ← إمكانية الوصول"),
@@ -409,8 +414,18 @@ class H(BaseHTTPRequestHandler):
                 out["result"]=run_phone_command(c,command,bool(data.get("confirm"))); c.commit()
             return self.send_json(out)
         if p=="/api/phone/companion/heartbeat":
-            c.execute("INSERT OR REPLACE INTO settings VALUES('companion_last_seen',?)",(str(now()),)); c.commit()
+            c.execute("INSERT OR REPLACE INTO settings VALUES('companion_last_seen',?)",(str(now()),))
+            perms=data.get("permissions")
+            if isinstance(perms,dict):
+                c.execute("INSERT OR REPLACE INTO settings VALUES('companion_permissions',?)",
+                          (json.dumps(perms,ensure_ascii=False),))
+            c.commit()
             return self.send_json({"ok":True,"accessibility":companion_status(c)})
+        if p=="/api/phone/notifications":
+            app=str(data.get("app",""))[:120]; title=str(data.get("title",""))[:200]
+            text=str(data.get("text",""))[:1000]
+            phone_log(c,"notification",f"{app}: {title} {text}"[:500],True); c.commit()
+            return self.send_json({"ok":True,"detail":"سُجل الإشعار في نعناع؛ لا رد تلقائي"})
         if p.startswith("/api/phone/actions/") and p.endswith("/complete"):
             aid=p.split("/")[4]
             st=str(data.get("status","done"))[:40]
