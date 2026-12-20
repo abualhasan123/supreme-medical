@@ -9,6 +9,8 @@ import phone_companion as phone
 import studio
 import connectors
 import vault
+import marketing_team
+import watch_sessions
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -368,6 +370,11 @@ class H(BaseHTTPRequestHandler):
                 "honesty":"حزم مفتوحة المصدر من قائمة ثابتة، بحالة وترخيص ومصدر حقيقي. التثبيت الكامل والتحديث الأسبوعي تلقائي بعد موافقتك، والاختياري فشله لا يكسر نعناع."})
         if p=="/api/studio/status":
             return self.send_json({"templates":studio.DESIGN_TEMPLATES,"sizes":list(studio.SIZES),**studio.studio_status()})
+        if p=="/api/marketing":
+            return self.send_json({"tools":marketing_team.catalog(),"runs":marketing_team.runs(c),
+                "honesty":"20 أداة تسويق بحالة حقيقية؛ النشر/الجدولة مسودة حتى موصل رسمي مختبر وموافقتك."})
+        if p=="/api/watch":
+            return self.send_json(watch_sessions.status(DATA))
         if p=="/api/connectors":
             return self.send_json({"connectors":connectors.registry(DATA),"canva":connectors.canva_status(DATA),
                 "browser":connectors.browser_status(),"aivideo_jobs":connectors.aivideo_jobs(c),
@@ -813,6 +820,16 @@ class H(BaseHTTPRequestHandler):
                 devlog(c,"tool_install",f"{row['name']}: {res['detail']}"); c.commit()
                 return self.send_json({"ok":res["ok"],"status":st,"detail":res["detail"]})
             return self.send_json({"error":"bad_action"},400)
+        if p=="/api/marketing/run":
+            out=marketing_team.run(c,str(data.get("tool","")),data.get("topic",""),data.get("platform",""),bool(data.get("confirm")))
+            devlog(c,"marketing",str(data.get("tool",""))[:80]); c.commit()
+            return self.send_json(out,403 if out.get("needs_confirm") else 200 if out.get("ok") else 400)
+        if p=="/api/watch/session":
+            out=watch_sessions.mark_session(DATA,str(data.get("platform","")),bool(data.get("signed_in",True)))
+            return self.send_json(out,200 if out.get("ok") else 400)
+        if p=="/api/watch/open":
+            out=watch_sessions.open_watch(DATA,str(data.get("platform","")),data.get("url",""))
+            return self.send_json(out,200 if out.get("ok") else 400)
         if p=="/api/connectors/test":
             return self.send_json(connectors.test_connector(c,DATA,str(data.get("id",""))))
         if p=="/api/connectors/add":

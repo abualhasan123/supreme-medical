@@ -29,6 +29,8 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <button onclick="show('code');loadCode()">💻 البرمجة</button>
 <button onclick="show('work');loadWork()">🧭 بيئة العمل</button>
 <button onclick="show('connectors');loadConnectors()">🔌 الموصلات</button>
+<button onclick="show('marketing');loadMarketing()">📣 فريق التسويق 20</button>
+<button onclick="show('connectors');loadConnectors();loadWatch()">▶️ تيك توك ويوتيوب</button>
 <button onclick="show('vault');loadVault()">🔐 المخزن</button>
 <button onclick="show('devices');loadDevices()">👥 الأجهزة والفريق</button></div>
 <div class="card"><h2>🧩 اختصارات الإضافات</h2><div id="extShortcuts"><p class="small">لا إضافات مثبتة بعد. الصق رابط إضافة GitHub في صفحة المخزن والإضافات وقل: ثبّت الإضافة.</p></div>
@@ -124,8 +126,23 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <div class="card"><h2>🔗 فلاتر واختصارات تواصل</h2><input id="shortcutLabel" placeholder="اسم الاختصار، مثال: واتساب"><input id="shortcutUrl" placeholder="https://...">
 <button onclick="addShortcut()">إضافة اختصار للجهاز المتصفح</button><div id="shortcutOut"></div></div>
 <div class="card"><h2>سجل القائد</h2><div id="leaderLog"></div></div></section>
+<section id="marketing" class="page">
+<div class="card"><h1>📣 فريق التسويق — 20 أداة</h1><p class="small">بحث جمهور ومنافسين، أفكار، سكربت، تصميم، فيديو، صوت، ترجمة، جدولة، نشر بموافقة، تحليل، SEO، هاشتاغ، إعادة تدوير، عروض، CRM، متابعة، تقارير، A/B، أتمتة، أرشفة. حالة حقيقية وموصل مستقبلي لكل أداة، دون خوف من الثقل.</p>
+<select id="mktTool" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"></select>
+<input id="mktPlatform" placeholder="المنصة: تيك توك / يوتيوب / إنستغرام">
+<textarea id="mktTopic" placeholder="الموضوع أو الأرقام أو طلب التسويق"></textarea>
+<button onclick="runMarketing()">تشغيل الأداة</button><div id="mktOut"></div></div>
+<div class="card"><h2>أدوات الفريق وحالتها</h2><div id="mktList">جارٍ التحميل…</div></div>
+<div class="card"><h2>سجل فريق التسويق</h2><div id="mktRuns"></div></div></section>
 <section id="connectors" class="page">
 <div class="card"><h1>🔌 الموصلات والأدوات المجانية</h1><p>حالة حقيقية وحدود وترخيص لكل أداة، واختبار اتصال فعلي. المفاتيح في البيئة فقط، ولا اتصال يُدّعى قبل نجاح الاختبار.</p><div id="connList">جارٍ التحميل…</div></div>
+<div class="card"><h2>▶️ مشاهدة تيك توك ويوتيوب داخل نعناع</h2>
+<p class="small">سجل دخولك بنفسك في الصفحة الرسمية؛ الجلسة تحفظ في ملف متصفح هذا الجهاز فقط، لا كلمات مرور هنا. تقليل الإعلانات بطرق مشروعة فقط: اشتراك رسمي خالٍ من الإعلانات إن اخترته، تخطي/كتم عندما تتيح المنصة، وإعدادات خصوصية المتصفح. لا نلغي إعلانات التطبيقات الرسمية ولا نتجاوز حماية المنصات.</p>
+<div id="watchList">جارٍ التحميل…</div>
+<select id="watchPlatform" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff"><option value="tiktok">تيك توك</option><option value="youtube">يوتيوب</option></select>
+<input id="watchUrl" placeholder="رابط فيديو رسمي اختياري">
+<button onclick="openWatch()">فتح المشاهدة داخل نعناع</button><p id="watchMsg"></p><div id="watchFrame"></div>
+<h3>جلسات أدوات المساعد</h3><div id="assistantSessions"></div></div>
 <div class="card"><h2>🎬 توليد فيديو ذكاء اصطناعي</h2><textarea id="aiVideoPrompt" placeholder="صف الفيديو المطلوب"></textarea>
 <select id="aiVideoProvider"><option value="custom">مزود مخصص</option><option value="replicate">Replicate</option><option value="fal">fal.ai</option><option value="runway">Runway</option><option value="luma">Luma</option></select>
 <button onclick="submitAiVideo()">إرسال بموافقتي (قد يستهلك رصيدًا)</button><p id="aiVideoMsg"></p><div id="aiVideoJobs"></div>
@@ -531,8 +548,27 @@ async function installExt(){extMsg.textContent='جارٍ التثبيت والف
 async function runExt(id){try{let d=await api('/api/extensions/run',{method:'POST',body:JSON.stringify({id})});alert((d.output||d.detail||'تم')+'\n'+(d.perf_ms?d.perf_ms+'ms':''))}catch(e){alert(e.message)}}
 async function deleteExt(id){try{await api('/api/extensions/delete',{method:'POST',body:JSON.stringify({id})});loadExt()}catch(e){extMsg.textContent=e.message}}
 
+
+async function loadMarketing(){try{let d=await api('/api/marketing');
+mktTool.innerHTML=d.tools.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' — '+esc(x.task)+'</option>').join('');
+mktList.innerHTML=d.tools.map((x,i)=>'<div class="row"><span><b>'+(i+1)+'. '+esc(x.name)+'</b><br><span class="small">'+esc(x.task)+' | '+esc(x.state)+' | مستقبلًا: '+esc(x.future_connector)+'</span></span></div>').join('');
+mktRuns.innerHTML=d.runs.map(r=>'<div class="row"><span><b>'+esc(r.tool)+'</b> '+esc(r.topic)+'<br><span class="small">'+esc(r.status)+'</span></span></div>').join('')||'<p>لا تشغيلات بعد.</p>';
+}catch(e){mktList.textContent=e.message}}
+async function runMarketing(){try{let needs=['publish','schedule'].includes(mktTool.value);
+let d=await api('/api/marketing/run',{method:'POST',body:JSON.stringify({tool:mktTool.value,topic:mktTopic.value,platform:mktPlatform.value,confirm:needs})});
+mktOut.innerHTML='<div class="output"><pre>'+esc(d.output)+'</pre><p class="small">'+esc(d.detail)+' | '+esc(d.status)+'</p></div>';loadMarketing()}catch(e){mktOut.textContent=e.message}}
+async function loadWatch(){try{let d=await api('/api/watch');
+watchList.innerHTML=d.platforms.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b><br><span class="small">'+esc(x.state)+'</span></span><span><a href="'+x.login_url+'" target="_blank" rel="noopener"><button class="alt">تسجيل دخولي الرسمي</button></a> <button onclick="markWatch(\''+x.id+'\',true)">سجلت بنفسي: احفظ الجلسة</button> <button class="alt" onclick="markWatch(\''+x.id+'\',false)">إلغاء العلامة</button></span></div>').join('')
++'<p class="small">'+esc(d.ad_policy.not_claimed)+'<br>'+d.ad_policy.allowed.map(esc).join('<br>')+'</p>';
+assistantSessions.innerHTML='<p class="small">'+esc(d.assistant_sessions.note)+'</p>'+d.assistant_sessions.connectors.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.category)+'<br><span class="small">'+esc(x.state)+' | '+esc(x.approval)+'</span></span><span class="pill">'+(x.configured?'مهيأ':'ينتظر')+'</span></div>').join('');
+}catch(e){watchList.textContent=e.message}}
+async function markWatch(platform,signed){try{let d=await api('/api/watch/session',{method:'POST',body:JSON.stringify({platform,signed_in:signed})});watchMsg.textContent=d.detail;loadWatch()}catch(e){watchMsg.textContent=e.message}}
+async function openWatch(){try{let d=await api('/api/watch/open',{method:'POST',body:JSON.stringify({platform:watchPlatform.value,url:watchUrl.value})});watchMsg.textContent=d.detail;
+watchFrame.innerHTML=d.embed_url?'<iframe src="'+d.embed_url+'" style="width:100%;height:520px;border:0;border-radius:18px" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':'<a href="'+d.url+'" target="_blank" rel="noopener"><button>فتح المنصة الرسمية داخل متصفح نعناع</button></a>';
+}catch(e){watchMsg.textContent=e.message}}
+
 async function loadConnectors(){try{let d=await api('/api/connectors');
-connList.innerHTML=d.connectors.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.category)+'<br><span class="small">'+esc(x.state)+' | '+esc(x.limits)+' | '+esc(x.license)+(x.env.length?' | '+esc(x.env.join('، ')):'')+'</span></span><button class="alt" onclick="testConnector(\''+x.id+'\',this)">اختبار</button></div>').join('');
+loadWatch();connList.innerHTML=d.connectors.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.category)+'<br><span class="small">'+esc(x.state)+' | '+esc(x.limits)+' | '+esc(x.license)+(x.env.length?' | '+esc(x.env.join('، ')):'')+'</span></span><button class="alt" onclick="testConnector(\''+x.id+'\',this)">اختبار</button></div>').join('');
 canvaState.textContent=d.canva.detail;browserState.textContent=d.browser.detail;
 aiVideoJobs.innerHTML=d.aivideo_jobs.map(j=>'<div class="row"><span>'+esc(j.prompt)+'<br><span class="small">'+esc(j.status)+' — '+esc(j.detail)+'</span></span></div>').join('')||'<p>لا مهام فيديو AI بعد.</p>';
 browserTasks.innerHTML=d.browser_tasks.map(t=>'<div class="row"><span>'+esc(t.url)+'<br><span class="small">'+esc(t.status)+' — '+esc((t.result||'').slice(0,240))+'</span></span></div>').join('');
