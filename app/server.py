@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import naanaa_core as core
 import phone_companion as phone
+import studio
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -145,6 +146,7 @@ def db():
     CREATE TABLE IF NOT EXISTS tool_proposals(id TEXT PRIMARY KEY,tool_id TEXT,name TEXT,why TEXT,status TEXT,result TEXT,created INTEGER,updated INTEGER);
     CREATE TABLE IF NOT EXISTS phone_actions(id TEXT PRIMARY KEY,op TEXT,text TEXT,status TEXT,detail TEXT,screen_text TEXT,created INTEGER,updated INTEGER);
     CREATE TABLE IF NOT EXISTS phone_log(id TEXT PRIMARY KEY,action TEXT,detail TEXT,ok INTEGER,created INTEGER);
+    CREATE TABLE IF NOT EXISTS code_runs(id TEXT PRIMARY KEY,project TEXT,path TEXT,kind TEXT,ok INTEGER,detail TEXT,created INTEGER);
     """)
     for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"}}.items():
         have={r[1] for r in c.execute(f"PRAGMA table_info({table})")}
@@ -269,6 +271,31 @@ class H(BaseHTTPRequestHandler):
                 "proposals":[dict(r) for r in c.execute("SELECT * FROM tool_proposals ORDER BY created DESC")],
                 "log":[dict(r) for r in c.execute("SELECT * FROM dev_log ORDER BY created DESC LIMIT 50")],
                 "honesty":"حزم مفتوحة المصدر من قائمة ثابتة، بحالة وترخيص ومصدر حقيقي. التثبيت الكامل والتحديث الأسبوعي تلقائي بعد موافقتك، والاختياري فشله لا يكسر نعناع."})
+        if p=="/api/studio/status":
+            return self.send_json({"templates":studio.DESIGN_TEMPLATES,"sizes":list(studio.SIZES),**studio.studio_status()})
+        if p=="/api/code/projects":
+            return self.send_json({"projects":studio.list_projects(DATA)})
+        if p=="/api/code/files":
+            out=studio.list_files(DATA,q.get("project",[""])[0])
+            return self.send_json(out,400 if "error" in out else 200)
+        if p=="/api/code/file":
+            out=studio.read_file(DATA,q.get("project",[""])[0],q.get("path",[""])[0])
+            return self.send_json(out,400 if "error" in out else 200)
+        if p=="/api/workspace":
+            num=(c.execute("SELECT v FROM settings WHERE k='whatsapp_number'").fetchone() or [None])[0]
+            return self.send_json({
+              "counts":{"tasks":c.execute("SELECT COUNT(*) FROM tasks").fetchone()[0],
+                        "messages":c.execute("SELECT COUNT(*) FROM messages").fetchone()[0],
+                        "learning":c.execute("SELECT COUNT(*) FROM learning").fetchone()[0],
+                        "saved":c.execute("SELECT COUNT(*) FROM saved_outputs").fetchone()[0],
+                        "drafts":c.execute("SELECT COUNT(*) FROM drafts").fetchone()[0],
+                        "devices":c.execute("SELECT COUNT(*) FROM devices WHERE deleted=0").fetchone()[0]},
+              "projects":studio.list_projects(DATA),
+              "recent_tasks":[dict(r) for r in c.execute("SELECT id,title,status,updated FROM tasks ORDER BY updated DESC LIMIT 8")],
+              "recent_runs":[dict(r) for r in c.execute("SELECT * FROM code_runs ORDER BY created DESC LIMIT 10")],
+              "tools":core.tools_status(),"studio":studio.studio_status(),
+              "companion":companion_status(c),
+              "honesty":"لوحة حالة حقيقية من قاعدة نعناع وملفات المشاريع على هذا الجهاز؛ لا أرقام تجميلية."})
         if p=="/api/sync":
             since=int(q.get("since",["0"])[0]); rows=[]
             for r in c.execute("SELECT * FROM events WHERE seq>? ORDER BY seq LIMIT 500",(since,)):
@@ -621,6 +648,44 @@ class H(BaseHTTPRequestHandler):
                 devlog(c,"tool_install",f"{row['name']}: {res['detail']}"); c.commit()
                 return self.send_json({"ok":res["ok"],"status":st,"detail":res["detail"]})
             return self.send_json({"error":"bad_action"},400)
+        if p=="/api/studio/design":
+            out=studio.make_design(data,UPLOADS)
+            if "error" not in out: devlog(c,"design","صممت تصميمًا محليًا: "+str(data.get("title",""))[:80]); c.commit()
+            return self.send_json(out,400 if "error" in out else 200)
+        if p=="/api/studio/video":
+            out=studio.make_video(data,UPLOADS)
+            if "error" not in out: devlog(c,"video","جهزت فيديو: سكربت وترجمة"+(" ومعاينة مرندرة" if out["result"]["preview_file"] else " دون رندر")); c.commit()
+            return self.send_json(out,400 if "error" in out else 200)
+        if p.startswith("/api/code/"):
+            proj=str(data.get("project","")); rel=str(data.get("path",""))
+            try:
+                if p=="/api/code/projects": out=studio.create_project(DATA,data.get("name",""),data.get("template","python"))
+                elif p=="/api/code/file": out=studio.write_file(DATA,proj,rel,data.get("content",""))
+                elif p=="/api/code/delete":
+                    if not data.get("confirm"): return self.send_json({"error":"approval_required","detail":"الحذف يحتاج موافقتك الصريحة"},403)
+                    out=studio.delete_path(DATA,proj,rel)
+                elif p=="/api/code/run": out=studio.run_code(DATA,proj,rel)
+                elif p=="/api/code/tests": out=studio.run_tests(DATA,proj)
+                elif p=="/api/code/git": out=studio.git_op(DATA,proj,str(data.get("op","status")),bool(data.get("confirm")),data.get("message",""))
+                else: return self.send_json({"error":"not_found"},404)
+            except ValueError:
+                return self.send_json({"error":"path_escape","detail":"مسار خارج مجلد المشروع مرفوض"},400)
+            if p in ("/api/code/run","/api/code/tests","/api/code/git"):
+                detail=str(out.get("stderr") or out.get("stdout") or out.get("honesty") or "")[-1000:]
+                c.execute("INSERT INTO code_runs VALUES(?,?,?,?,?,?,?)",
+                          (str(uuid.uuid4()),proj,rel,p.split("/")[-1],1 if out.get("ok") else 0,detail,now()))
+                devlog(c,"code:"+p.split("/")[-1],f"{proj}/{rel} -> {'نجح' if out.get('ok') else 'فشل'}")
+                c.commit()
+            return self.send_json(out,400 if "error" in out and out.get("error")!="approval_required" else 403 if out.get("error")=="approval_required" else 200)
+        if p=="/api/workspace/search":
+            term=str(data.get("q","")).strip()[:120]
+            if not term: return self.send_json({"error":"اكتب كلمة البحث"},400)
+            like="%"+term+"%"
+            hits={"tasks":[dict(r) for r in c.execute("SELECT id,title,status FROM tasks WHERE title LIKE ? LIMIT 10",(like,))],
+                  "messages":[dict(r) for r in c.execute("SELECT id,body FROM messages WHERE body LIKE ? LIMIT 10",(like,))],
+                  "learning":[dict(r) for r in c.execute("SELECT id,body FROM learning WHERE body LIKE ? LIMIT 10",(like,))],
+                  "projects":[p2 for p2 in studio.list_projects(DATA) if term.lower() in p2["name"].lower()]}
+            return self.send_json({"q":term,"hits":hits})
         if p in ("/api/tasks","/api/learning","/api/sync/push"):
             ops=data.get("ops") if p=="/api/sync/push" else [data]
             applied=[]

@@ -6,7 +6,7 @@
 header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px}.logo{font-size:34px;font-weight:950}.card{padding:20px;margin-top:16px;animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(28px,6vw,46px);margin:8px 0}p{line-height:1.8;color:#f6ecd4}button{border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:900;cursor:pointer;background:#f2c94c;color:#171106;margin:5px;transition:.18s}button:hover{transform:translateY(-1px);filter:brightness(1.05)}button:active{transform:scale(.97)}button.alt{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.5)}button.danger{background:rgba(180,35,35,.75);color:#fff}button:disabled{opacity:.55;cursor:wait}
 input,textarea{width:100%;padding:16px;margin:8px 0;border-radius:16px;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.42);color:#fff;font-size:17px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.22);align-items:center}.pill{background:rgba(242,201,76,.22);color:#ffe59a;border-radius:999px;padding:5px 11px;white-space:nowrap}.count{font-size:34px;font-weight:950;color:#ffd978}
-nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);width:min(760px,94vw);display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:10px;background:rgba(5,15,10,.78);border:1px solid rgba(255,215,120,.55);border-radius:22px;backdrop-filter:blur(18px);text-align:center;font-weight:900}nav div{padding:12px 3px;border-radius:14px;cursor:pointer;transition:.18s}nav div:hover,nav div.on{background:rgba(242,201,76,.22)}
+nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);width:min(760px,94vw);display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px;background:rgba(5,15,10,.78);border:1px solid rgba(255,215,120,.55);border-radius:22px;backdrop-filter:blur(18px);text-align:center;font-weight:900}nav div{padding:12px 3px;border-radius:14px;cursor:pointer;transition:.18s}nav div:hover,nav div.on{background:rgba(242,201,76,.22)}
 .page{display:none}.page.active{display:block}.voice{width:108px;height:108px;border-radius:50%;font-size:42px;box-shadow:0 0 0 0 rgba(242,201,76,.55)}.recording{background:#ffcf4d;animation:pulse 1.1s infinite}@keyframes pulse{70%{box-shadow:0 0 0 24px rgba(242,201,76,0)}100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}}
 .wave{display:none;justify-content:center;align-items:center;gap:5px;height:44px}.wave.on{display:flex}.wave i{width:6px;height:14px;border-radius:99px;background:#ffd978;animation:wave .7s ease-in-out infinite alternate}.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}@keyframes wave{to{height:40px}}
 .output{border:1px solid rgba(255,215,120,.5);border-radius:16px;padding:14px;margin:10px 0;background:rgba(255,255,255,.06)}.output pre{white-space:pre-wrap;font-family:inherit;line-height:1.9;margin:8px 0}.output mark{background:#f2c94c;color:#171106;border-radius:4px;padding:0 3px}.item{border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:15px;margin:12px 0;background:rgba(0,0,0,.24)}.methods button{display:block;width:100%;text-align:right;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,215,120,.45)}.methods button.approved{background:rgba(45,140,80,.65)}audio{width:100%;margin-top:10px}.small{font-size:14px;color:#ffe9ad}.status{font-weight:850}
@@ -64,8 +64,46 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 <div class="card"><h2>💬 مسودات رد واتساب</h2><p class="small">الوارد عبر webhook يجهز مسودة رد فقط. لا إرسال دون اعتمادك وتأكيدك وبيانات مزود رسمي.</p>
 <div id="waReplies">جارٍ التحميل…</div><button class="alt" onclick="loadWaReplies()">تحديث المسودات</button></div>
 </section>
+
+<section id="studio" class="page">
+<div class="card"><h1>🎨 استوديو التصميم</h1><p id="designState" class="small">جارٍ فحص الحالة…</p>
+<select id="designTpl" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"></select>
+<input id="designTitle" placeholder="العنوان الرئيسي">
+<input id="designSub" placeholder="السطر الفرعي / التفاصيل">
+<input id="designFooter" placeholder="التذييل (أرقام التواصل مثلًا)" value="🌿 بصمة نعناع">
+<select id="designSize" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"><option value="">مقاس القالب</option><option>1080x1350</option><option>1080x1920</option><option>1080x1080</option><option>1920x1080</option><option>1280x720</option></select>
+<label class="small">الخلفية <input type="color" id="designBg" value="#0b2e1c" style="width:70px;padding:2px"></label>
+<label class="small">التمييز <input type="color" id="designAccent" value="#ffd978" style="width:70px;padding:2px"></label>
+<label class="small">النص <input type="color" id="designInk" value="#ffffff" style="width:70px;padding:2px"></label>
+<button onclick="makeDesign()">إنشاء التصميم فعليًا</button><div id="designOut"></div></div>
+<div class="card"><h1>🎬 استوديو الفيديو</h1><p id="videoState" class="small">جارٍ فحص الحالة…</p>
+<input id="videoTopic" placeholder="موضوع الفيديو">
+<select id="videoOrient" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"><option value="vertical">عمودي 720x1280 (ريلز/تيك توك)</option><option value="wide">أفقي 1280x720 (يوتيوب/شاشة)</option></select>
+<input id="videoSeconds" type="number" value="60" min="15" max="180" placeholder="مدة السكربت بالثواني">
+<label class="small"><input type="checkbox" id="videoMusic" checked style="width:auto"> موسيقى نغمية هادئة في المعاينة</label>
+<button onclick="makeVideo()">إنشاء السكربت والترجمة والمعاينة</button><div id="videoOut"></div></div>
+</section>
+<section id="code" class="page"><div class="card"><h1>💻 بيئة البرمجة</h1><p id="codeState" class="small">جارٍ فحص الحالة…</p>
+<input id="projName" placeholder="اسم مشروع جديد">
+<select id="projTpl" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"><option value="python">Python + اختبار</option><option value="js">JavaScript + اختبار</option></select>
+<button onclick="createProject()">إنشاء مشروع</button>
+<select id="projSel" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px" onchange="loadCodeFiles()"></select>
+<div id="codeFiles"></div>
+<input id="codePath" placeholder="مسار الملف، مثال: main.py">
+<textarea id="codeEditor" rows="14" dir="ltr" style="text-align:left;font-family:monospace;font-size:14px" placeholder="الكود هنا"></textarea>
+<button onclick="saveCodeFile()">💾 حفظ الملف</button>
+<button onclick="runCodeFile()">▶️ تشغيل</button>
+<button class="alt" onclick="runCodeTests()">🧪 تشغيل الاختبارات</button>
+<button class="alt" onclick="gitOp('status')">Git: الحالة</button>
+<button class="alt" onclick="gitOp('pull')">Git: سحب (بموافقتي)</button>
+<button class="alt" onclick="gitOp('commit')">Git: حفظ نسخة (بموافقتي)</button>
+<button class="alt" onclick="gitOp('push')">Git: دفع (بموافقتي)</button>
+<div id="codeOut"></div></div></section>
+<section id="work" class="page"><div class="card"><h1>🧭 بيئة العمل</h1><div id="workOut">جارٍ التحميل…</div>
+<input id="workSearch" placeholder="ابحث في المهام والرسائل والتعلم والمشاريع">
+<button onclick="searchWork()">بحث</button><div id="workHits"></div></div></section>
 <section id="devices" class="page"><div class="card"><h1>الأجهزة</h1><p id="deviceInfo">سجل الأجهزة يظهر للقائد فقط.</p><div id="deviceList"></div><button class="alt" onclick="loadDevices()">تحديث</button></div></section>
-</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">النواة</div><div data-p="phone" onclick="show('phone');loadPhone();loadWaReplies()">الجوال</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
+</div><nav><div data-p="home" onclick="show('home')">الرئيسية</div><div data-p="inbox" onclick="show('inbox')">الوارد</div><div data-p="tasks" onclick="show('tasks');loadTasks()">المهام</div><div data-p="learn" onclick="show('learn');loadLearning()">التعلم</div><div data-p="brain" onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">النواة</div><div data-p="phone" onclick="show('phone');loadPhone();loadWaReplies()">الجوال</div><div data-p="studio" onclick="show('studio');loadStudio()">الاستوديو</div><div data-p="code" onclick="show('code');loadCode()">البرمجة</div><div data-p="work" onclick="show('work');loadWork()">بيئة العمل</div><div data-p="devices" onclick="show('devices');loadDevices()">الأجهزة</div></nav>
 <script>
 let token=localStorage.naanaa_token||'',inboxToken='',deferredInstall=null,currentPage='home';
 let fp=localStorage.naanaa_fp;if(!fp){fp=crypto.randomUUID();localStorage.naanaa_fp=fp}
@@ -298,6 +336,89 @@ async function waReplyAct(id,action){let body={action,id};
  if(action==='send'){if(!confirm('إرسال رد واتساب فعلي الآن؟ لن يحدث إن لم يرتبط الرقم والمزود.'))return;body.confirm=true}
  try{let d=await api('/api/whatsapp/replies',{method:'POST',body:JSON.stringify(body)});alert(d.honesty||('تم: '+d.status))}
  catch(e){alert('لم يتم: '+e.message)}loadWaReplies()}
+
+async function loadStudio(){try{let d=await api('/api/studio/status');
+ designState.textContent=d.design.state;videoState.textContent=d.video.state+' • '+d.video.tts.state;
+ if(!designTpl.options.length)designTpl.innerHTML=d.templates.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' — '+esc(t.hint)+'</option>').join('');
+ }catch(e){designState.textContent='تعذر فحص الحالة'}}
+async function makeDesign(){designOut.innerHTML='جارٍ الإنشاء…';
+ try{let d=await api('/api/studio/design',{method:'POST',body:JSON.stringify({template:designTpl.value,title:designTitle.value,subtitle:designSub.value,footer:designFooter.value,size:designSize.value,bg:designBg.value,accent:designAccent.value,ink:designInk.value})});
+ let r=d.result;
+ designOut.innerHTML='<div style="max-width:420px;margin:auto">'+r.svg.replace('<svg ','<svg style="width:100%;height:auto;border-radius:16px" ')+'</div><p class="small">'+esc(d.honesty)+'</p>'
+ +'<a href="/api/files/'+r.svg_file+'" download><button>⬇️ تنزيل SVG</button></a>'
+ +(r.png_file?'<a href="/api/files/'+r.png_file+'" download><button>⬇️ تنزيل PNG</button></a>':'')
+ +'<button class="alt" onclick="shareFile(\''+(r.png_file||r.svg_file)+'\')">📤 مشاركة</button>'}
+ catch(e){designOut.textContent='تعذر: '+e.message}}
+async function shareFile(name){try{let b=await(await fetch('/api/files/'+name,{headers:{Authorization:'Bearer '+token}})).blob();
+ let f=new File([b],name,{type:b.type});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'نعناع'});
+ else alert('المشاركة المباشرة غير متاحة في هذا المتصفح؛ نزّل الملف وشاركه يدويًا.')}
+ catch(e){if(e.name!=='AbortError')alert('تعذرت المشاركة: '+e.message)}}
+async function makeVideo(){videoOut.innerHTML='جارٍ تجهيز السكربت والرندر…';
+ try{let d=await api('/api/studio/video',{method:'POST',body:JSON.stringify({topic:videoTopic.value,orientation:videoOrient.value,seconds:+videoSeconds.value||60,music:videoMusic.checked})});
+ let r=d.result;
+ videoOut.innerHTML=r.scenes.map(sc=>'<div class="item"><b>'+sc.start+'–'+sc.end+'ث ['+esc(sc.name)+']</b><p>🎙 '+esc(sc.voice)+'</p><p class="small">🎥 '+esc(sc.visual)+'</p></div>').join('')
+ +(r.preview_file?'<video controls style="width:100%;border-radius:16px" src="/api/files/'+r.preview_file+'"></video>':'')
+ +'<a href="/api/files/'+r.script_file+'" download><button class="alt">⬇️ السكربت</button></a><a href="/api/files/'+r.srt_file+'" download><button class="alt">⬇️ الترجمة SRT</button></a>'
+ +(r.preview_file?'<a href="/api/files/'+r.preview_file+'" download><button>⬇️ المعاينة MP4</button></a><button class="alt" onclick="shareFile(\''+r.preview_file+'\')">📤 مشاركة</button>':'')
+ +'<p class="small">'+esc(d.honesty)+'</p>'}
+ catch(e){videoOut.textContent='تعذر: '+e.message}}
+async function loadCode(){try{let st=await api('/api/studio/status');codeState.textContent=st.code.state;
+ let d=await api('/api/code/projects');
+ projSel.innerHTML=d.projects.length?d.projects.map(p=>'<option value="'+esc(p.name)+'">'+esc(p.name)+' ('+p.files+' ملف'+(p.git?'، Git':'')+')</option>').join(''):'<option value="">لا مشاريع بعد — أنشئ أول مشروع</option>';
+ if(d.projects.length)loadCodeFiles()}catch(e){codeState.textContent='تعذر التحميل'}}
+async function createProject(){try{let d=await api('/api/code/projects',{method:'POST',body:JSON.stringify({name:projName.value,template:projTpl.value})});
+ alert('أُنشئ المشروع: '+d.project);projName.value='';await loadCode();projSel.value=d.project;loadCodeFiles()}
+ catch(e){alert('تعذر: '+e.message)}}
+async function loadCodeFiles(){if(!projSel.value)return;
+ try{let d=await api('/api/code/files?project='+encodeURIComponent(projSel.value));
+ codeFiles.innerHTML=d.files.map(f=>'<div class="row"><span>'+(f.dir?'📁 ':'📄 ')+esc(f.path)+'</span>'+(f.dir?'':'<span><button class="alt" onclick="openCodeFile(\''+esc(f.path)+'\')">فتح</button><button class="danger" onclick="deleteCodeFile(\''+esc(f.path)+'\')">حذف</button></span>')+'</div>').join('')||'لا ملفات'}
+ catch(e){codeFiles.textContent='تعذر: '+e.message}}
+async function openCodeFile(path){try{let d=await api('/api/code/file?project='+encodeURIComponent(projSel.value)+'&path='+encodeURIComponent(path));
+ codePath.value=d.path;codeEditor.value=d.content}catch(e){alert('تعذر: '+e.message)}}
+async function saveCodeFile(){try{let d=await api('/api/code/file',{method:'POST',body:JSON.stringify({project:projSel.value,path:codePath.value,content:codeEditor.value})});
+ alert('حُفظ '+d.path+' ('+d.size+' بايت)');loadCodeFiles()}catch(e){alert('تعذر: '+e.message)}}
+async function deleteCodeFile(path){if(!confirm('حذف '+path+' نهائيًا؟'))return;
+ try{await api('/api/code/delete',{method:'POST',body:JSON.stringify({project:projSel.value,path,confirm:true})});loadCodeFiles()}
+ catch(e){alert('تعذر: '+e.message)}}
+function runOutHtml(d){let h='<div class="item"><b>'+(d.ok?'✅ نجح':'❌ فشل')+'</b>'+(d.seconds!=null?' <span class="pill">'+d.seconds+'ث</span>':'');
+ if(d.stdout)h+='<pre dir="ltr" style="text-align:left;white-space:pre-wrap">'+esc(d.stdout)+'</pre>';
+ if(d.stderr)h+='<pre dir="ltr" style="text-align:left;white-space:pre-wrap;color:#ffb3b3">'+esc(d.stderr)+'</pre>';
+ if(d.fix)h+='<p>🔧 إصلاح مقترح: '+esc(d.fix.suggestion)+'</p>';
+ if(d.results)h+=d.results.map(r=>'<p><b>'+esc(r.kind)+':</b> '+(r.ok?'✅':'❌')+'</p>'+(r.stderr?'<pre dir="ltr" style="text-align:left;white-space:pre-wrap">'+esc(r.stderr)+'</pre>':'')).join('');
+ if(d.honesty)h+='<p class="small">'+esc(d.honesty)+'</p>';
+ return h+'</div>'}
+async function runCodeFile(){codeOut.innerHTML='جارٍ التشغيل…';
+ try{codeOut.innerHTML=runOutHtml(await api('/api/code/run',{method:'POST',body:JSON.stringify({project:projSel.value,path:codePath.value})}))}
+ catch(e){codeOut.textContent='تعذر: '+e.message}}
+async function runCodeTests(){codeOut.innerHTML='جارٍ تشغيل الاختبارات…';
+ try{codeOut.innerHTML=runOutHtml(await api('/api/code/tests',{method:'POST',body:JSON.stringify({project:projSel.value})}))}
+ catch(e){codeOut.textContent='تعذر: '+e.message}}
+async function gitOp(op){let body={project:projSel.value,op};
+ if(op!=='status'){if(!confirm('تنفيذ git '+op+' فعليًا على مشروع '+projSel.value+'؟'))return;body.confirm=true;
+  if(op==='commit')body.message=prompt('رسالة الحفظ:','تحديث من نعناع')||'تحديث من نعناع'}
+ codeOut.innerHTML='جارٍ تنفيذ git '+op+'…';
+ try{codeOut.innerHTML=runOutHtml(await api('/api/code/git',{method:'POST',body:JSON.stringify(body)}))}
+ catch(e){codeOut.textContent='تعذر: '+e.message}}
+async function loadWork(){try{let d=await api('/api/workspace');let c=d.counts;
+ workOut.innerHTML='<div class="grid">'
+ +[['المهام',c.tasks],['الرسائل',c.messages],['التعلم',c.learning],['العروض المحفوظة',c.saved],['المسودات',c.drafts],['الأجهزة',c.devices]].map(x=>'<div class="card"><div class="count">'+x[1]+'</div><p>'+x[0]+'</p></div>').join('')+'</div>'
+ +'<h3>المشاريع</h3>'+(d.projects.length?d.projects.map(p=>'<div class="row"><span>📁 '+esc(p.name)+'</span><span class="pill">'+p.files+' ملف'+(p.git?' • Git':'')+'</span></div>').join(''):'لا مشاريع بعد')
+ +'<h3>آخر المهام</h3>'+d.recent_tasks.map(t=>'<div class="row"><span>'+esc(t.title)+'</span><span class="pill">'+statusAr(t.status)+'</span></div>').join('')
+ +'<h3>آخر تشغيلات الكود</h3>'+(d.recent_runs.length?d.recent_runs.map(r=>'<div class="row"><span>'+esc(r.project)+'/'+esc(r.path||'')+' ('+esc(r.kind)+')</span><span class="pill">'+(r.ok?'✅':'❌')+'</span></div>').join(''):'لا تشغيلات بعد')
+ +'<h3>حالة الاستوديوهات والأدوات</h3><p class="small">🎨 '+esc(d.studio.design.state)+'<br>🎬 '+esc(d.studio.video.state)+'<br>💻 '+esc(d.studio.code.state)+'</p>'
+ +d.tools.map(t=>'<div class="row"><span><b>'+esc(t.name)+'</b><br><span class="small">'+esc(t.desc)+'</span></span><span class="pill">'+esc(t.state)+'</span></div>').join('')
+ +'<h3>صلاحيات الجوال</h3><p class="small">'+esc(d.companion.state)+'</p>'
+ +'<p class="small">'+esc(d.honesty)+'</p>'}
+ catch(e){workOut.textContent='تعذر التحميل: '+e.message}}
+async function searchWork(){try{let d=await api('/api/workspace/search',{method:'POST',body:JSON.stringify({q:workSearch.value})});let h=d.hits;
+ workHits.innerHTML='<h3>نتائج «'+esc(d.q)+'»</h3>'
+ +h.tasks.map(t=>'<div class="row"><span>✅ '+esc(t.title)+'</span><span class="pill">'+statusAr(t.status)+'</span></div>').join('')
+ +h.messages.map(m=>'<div class="row"><span>📩 '+esc((m.body||'').slice(0,120))+'</span></div>').join('')
+ +h.learning.map(m=>'<div class="row"><span>🧠 '+esc((m.body||'').slice(0,120))+'</span></div>').join('')
+ +h.projects.map(p=>'<div class="row"><span>📁 '+esc(p.name)+'</span></div>').join('')
+ +((h.tasks.length+h.messages.length+h.learning.length+h.projects.length)?'':'لا نتائج')}
+ catch(e){workHits.textContent='تعذر: '+e.message}}
 
 let knownVersion=null;
 async function checkVersion(){try{let d=await(await fetch('/api/health')).json();
