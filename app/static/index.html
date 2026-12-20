@@ -153,6 +153,13 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <button onclick="browserTask()">فتح وقراءة بموافقتي</button><p id="browserMsg"></p><div id="browserTasks"></div><div id="usServers"></div></div>
 <div class="card"><h2>📱 التطبيق الرئيسي الحقيقي</h2><div id="appPackage"></div>
 <button onclick="installBtn.click()">تثبيت نعناع كتطبيق (PWA)</button> <a href="/api/app/companion.apk"><button class="alt">تنزيل رفيق APK للصلاحيات</button></a></div>
+<div class="card"><h2>🔎 بحث إنترنت بمصادر + 💻 تشغيل كود مباشر</h2>
+<input id="webQ" placeholder="ابحث في الإنترنت…"><button onclick="webSearch()">ابحث بمصادر</button><div id="webResults"></div>
+<select id="directLang"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="bash">Bash / Termux</option></select>
+<textarea id="directCode" placeholder="اكتب كودًا مشروعًا هنا"></textarea>
+<button onclick="runDirectCode()">شغّل واختبر بموافقتي</button><pre id="directOut" style="white-space:pre-wrap"></pre>
+<p class="small">أكواد مشروعة ودفاعية فقط؛ الضار مرفوض. التشغيل فعلي بحد وقت وإخراج.</p></div>
+<div class="card"><h2>🧭 معالج الإعداد الآمن والخادم الدائم</h2><div id="powerPlan">جارٍ التحميل…</div></div>
 <div class="card"><h2>➕ إضافة موصل مستقبلي</h2><input id="newConnId" placeholder="المعرف بالإنجليزية"><input id="newConnName" placeholder="الاسم">
 <input id="newConnEnv" placeholder="متغير المفتاح NAANAA_..."><input id="newConnTest" placeholder="رابط اختبار اختياري">
 <button onclick="addConnector()">إضافة بموافقتي</button><p id="newConnMsg"></p></div>
@@ -567,7 +574,11 @@ async function openWatch(){try{let d=await api('/api/watch/open',{method:'POST',
 watchFrame.innerHTML=d.embed_url?'<iframe src="'+d.embed_url+'" style="width:100%;height:520px;border:0;border-radius:18px" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':'<a href="'+d.url+'" target="_blank" rel="noopener"><button>فتح المنصة الرسمية داخل متصفح نعناع</button></a>';
 }catch(e){watchMsg.textContent=e.message}}
 
-async function loadConnectors(){try{let d=await api('/api/connectors');
+
+async function webSearch(){webResults.textContent='جارٍ البحث…';try{let d=await api('/api/search',{method:'POST',body:JSON.stringify({q:webQ.value})});webResults.innerHTML=d.ok?d.results.map(x=>'<div class="row"><span><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a><br><span class="small">'+esc(x.source)+' · '+esc(x.snippet)+'</span></span></div>').join('')+'<p class="small">'+esc(d.honesty)+'</p>':esc(d.detail)}catch(e){webResults.textContent=e.message}}
+async function runDirectCode(){directOut.textContent='جارٍ التشغيل…';try{let d=await api('/api/code/run-direct',{method:'POST',body:JSON.stringify({language:directLang.value,code:directCode.value,confirm:true})});directOut.textContent=(d.ok?'✅ نجح':'⚠️ لم ينجح')+'\n'+(d.stdout||'')+(d.stderr||d.detail||'')}catch(e){directOut.textContent=e.message}}
+async function loadPower(){try{let d=await api('/api/power/status');powerPlan.innerHTML='<p class="small">'+d.setup.secure_input.map(esc).join('<br>')+'</p>'+d.setup.items.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.state)+'<br><span class="small">'+x.steps.map(esc).join(' ← ')+(x.url?' · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">الموقع الرسمي</a>':'')+'</span></span><span class="pill">'+(x.configured?'مهيأ':'ينتظرك')+'</span></div>').join('')+'<h3>خادم دائم / نفق HTTPS</h3>'+d.hosting.options.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.cost)+'<br><span class="small">'+esc(x.best_for)+' | يحتاج: '+esc(x.needs)+'<br>'+x.steps.map(esc).join(' ← ')+'</span></span></div>').join('')+'<h3>دعوة أجهزة وفريق</h3><p class="small">'+d.invite.steps.map(esc).join('<br>')+'<br>'+esc(d.invite.honesty)+'</p><p class="small">'+esc(d.termux.detail)+'</p>'}catch(e){powerPlan.textContent=e.message}}
+async function loadConnectors(){loadPower();try{let d=await api('/api/connectors');
 loadWatch();connList.innerHTML=d.connectors.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.category)+'<br><span class="small">'+esc(x.state)+' | '+esc(x.limits)+' | '+esc(x.license)+(x.env.length?' | '+esc(x.env.join('، ')):'')+'</span></span><button class="alt" onclick="testConnector(\''+x.id+'\',this)">اختبار</button></div>').join('');
 canvaState.textContent=d.canva.detail;browserState.textContent=d.browser.detail;
 aiVideoJobs.innerHTML=d.aivideo_jobs.map(j=>'<div class="row"><span>'+esc(j.prompt)+'<br><span class="small">'+esc(j.status)+' — '+esc(j.detail)+'</span></span></div>').join('')||'<p>لا مهام فيديو AI بعد.</p>';

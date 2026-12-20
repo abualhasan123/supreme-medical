@@ -11,6 +11,7 @@ import connectors
 import vault
 import marketing_team
 import watch_sessions
+import power_tools
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -201,6 +202,20 @@ def direct_chat(c,dev,msg,confirm):
         return {"reply":reply,"provider":"direct","attempts":[],"executed":not needs,
                 "needs_approval":needs,"shortcut":{"page":page,"label":action} if page else None,
                 "honesty":"نُفذ مباشرة من الدردشة" if not needs else "خطوة حساسة بانتظار موافقتك الصريحة"}
+    if t.startswith(("ابحث ","ابحث عن ","بحث ")):
+        q=t.split(" ",2)[-1].strip() if t.startswith("ابحث عن") else t.split(" ",1)[-1].strip()
+        res=power_tools.web_search(q)
+        if not res.get("ok"): return out("تعذر البحث: "+str(res.get("detail","")),"brain","البحث")
+        lines=["🔎 نتائج حقيقية من "+res["engine"]+":"]
+        for i,x in enumerate(res["results"][:5],1): lines.append(f"{i}. {x['title']}\n{x['url']}\n{x['snippet']}")
+        return out("\n".join(lines),"brain","البحث والمصادر")
+    if "```" in t and any(w in low for w in ("شغّل","شغل","نفّذ","نفذ","اختبر")):
+        m=re.search(r"```(\w*)\n(.*?)```",t,re.S)
+        if m:
+            lang=m.group(1) or "python"
+            res=power_tools.run_code_direct(DATA,lang,m.group(2),confirm=confirm)
+            if res.get("needs_confirm"): return out(res["detail"]+" اضغط «موافق ونفّذ».","code","البرمجة",True)
+            return out(("✅ نجح التشغيل\n" if res.get("ok") else "تعذر/فشل التشغيل\n")+str(res.get("stdout") or "")+str(res.get("stderr") or res.get("detail") or ""),"code","البرمجة")
     sensitive_words=("انشر","أرسل واتساب","ادفع","احذف","اطرد","موقعي","كاميرا","اتصل","رسالة sms")
     # phone commands first
     parsed=phone.parse_command(t)
@@ -375,6 +390,8 @@ class H(BaseHTTPRequestHandler):
                 "honesty":"20 أداة تسويق بحالة حقيقية؛ النشر/الجدولة مسودة حتى موصل رسمي مختبر وموافقتك."})
         if p=="/api/watch":
             return self.send_json(watch_sessions.status(DATA))
+        if p=="/api/power/status":
+            return self.send_json(power_tools.power_status())
         if p=="/api/connectors":
             return self.send_json({"connectors":connectors.registry(DATA),"canva":connectors.canva_status(DATA),
                 "browser":connectors.browser_status(),"aivideo_jobs":connectors.aivideo_jobs(c),
@@ -830,6 +847,12 @@ class H(BaseHTTPRequestHandler):
         if p=="/api/watch/open":
             out=watch_sessions.open_watch(DATA,str(data.get("platform","")),data.get("url",""))
             return self.send_json(out,200 if out.get("ok") else 400)
+        if p=="/api/search":
+            return self.send_json(power_tools.web_search(data.get("q",""),int(data.get("limit",8) or 8)))
+        if p=="/api/code/run-direct":
+            out=power_tools.run_code_direct(DATA,data.get("language","python"),data.get("code",""),data.get("stdin",""),data.get("timeout",20),bool(data.get("confirm")))
+            devlog(c,"code:direct",str(data.get("language","python"))+" -> "+("نجح" if out.get("ok") else "لم ينجح")); c.commit()
+            return self.send_json(out,200 if out.get("ok") or out.get("needs_confirm") else 400)
         if p=="/api/connectors/test":
             return self.send_json(connectors.test_connector(c,DATA,str(data.get("id",""))))
         if p=="/api/connectors/add":
