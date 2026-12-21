@@ -12,8 +12,8 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 .output{border:1px solid rgba(255,215,120,.5);border-radius:16px;padding:14px;margin:10px 0;background:rgba(255,255,255,.06)}.output pre{white-space:pre-wrap;font-family:inherit;line-height:1.9;margin:8px 0}.output mark{background:#f2c94c;color:#171106;border-radius:4px;padding:0 3px}.item{border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:15px;margin:12px 0;background:rgba(0,0,0,.24)}.methods button{display:block;width:100%;text-align:right;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,215,120,.45)}.methods button.approved{background:rgba(45,140,80,.65)}audio{width:100%;margin-top:10px}.small{font-size:14px;color:#ffe9ad}.status{font-weight:850}
 body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 </style>
-<div class="app"><header><div class="logo">👑🌿 نعناع <span class="pill" id="uiVersion">نسخة الواجهة 2026.12.21-2</span></div><button id="installBtn">📲 تثبيت التطبيق</button></header><p id="installMsg" class="small"></p>
-<section id="login" class="page active"><div class="card"><h1>دخول نعناع</h1><p>ادخل بريدك فقط كما اخترت، واسم هذا الجهاز.</p><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="deviceName" placeholder="اسم الجهاز، مثال: S22 Ultra القائد"><input id="inviteCode" placeholder="رمز دعوة الفريق داخل نعناع (إن وجد)"><button onclick="login()">دخول</button><p id="loginMsg"></p></div></section>
+<div class="app"><header><div class="logo">👑🌿 نعناع <span class="pill" id="uiVersion">نسخة الواجهة 2026.12.21-3</span></div><button id="installBtn">📲 تثبيت التطبيق</button></header><p id="installMsg" class="small"></p>
+<section id="login" class="page active"><div class="card"><h1>دخول نعناع</h1><p id="loginHint">جارٍ التعرف على جهازك تلقائيًا… أول جهاز يثبت عليه نعناع هو القائد، دون كتابة بريد أو اسم.</p><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="deviceName" placeholder="اسم الجهاز، مثال: S22 Ultra القائد"><input id="inviteCode" placeholder="رمز دعوة الفريق داخل نعناع (إن وجد)"><button onclick="login()">دخول</button><p id="loginMsg"></p></div></section>
 <section id="home" class="page"><div class="card" style="text-align:center"><div class="robot" id="robotFace">🤖🌿</div><p id="robotMood" class="small">نعناع جاهز</p><button class="alt" onclick="toggleTheme()">🟡🟢 وضع ذهبي/أخضر</button><h1>مرحبًا أبو الحسن 👋</h1><p class="office">مكتب آفاق الإنجاز العقاري</p><p>كيف أستطيع مساعدتك اليوم؟</p><p id="status" class="status">جارٍ فحص الاتصال بالخادم…</p>
 <button id="taskMic" class="voice" onclick="toggleRecord('task')" aria-label="يا نعناع">🎙<br><span style="font-size:17px">يا نعناع</span></button><div id="taskWave" class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="taskRecStatus">اضغط الميكروفون لبدء مهمة صوتية، واضغطه مجددًا للإيقاف. الحد الأقصى 5 دقائق.</p>
 <textarea id="taskText" placeholder="تحدث مع نعناع مباشرة: صمم إعلانًا، افتح يوتيوب، مهامي، الأجهزة…"></textarea><button onclick="directChat()">تنفيذ مباشر</button><div id="directOut"></div><p id="taskMsg"></p></div>
@@ -226,8 +226,18 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 function setRobot(mood,face){let r=document.getElementById('robotFace'),m=document.getElementById('robotMood');if(r)r.textContent=face;if(m)m.textContent=mood}
 function toggleTheme(){let g=document.body.classList.toggle('green');document.body.classList.toggle('gold',!g);localStorage.naanaa_theme=g?'green':'gold';setRobot(g?'الوضع الأخضر مفعّل':'الوضع الذهبي مفعّل',g?'🤖💚':'🤖👑')}
 if(localStorage.naanaa_theme==='green')document.body.classList.add('green');
+const androidApp=window.NaanaaAndroid||null;
+try{if(androidApp&&androidApp.getSession){let s=JSON.parse(androidApp.getSession()||'{}');
+ if(s.token)localStorage.naanaa_token=s.token; if(s.fp)localStorage.naanaa_fp=s.fp;
+ if(s.email)localStorage.naanaa_email=s.email; if(s.device)localStorage.naanaa_device=s.device;
+ if(s.leader)localStorage.naanaa_leader=s.leader;}}catch(e){}
 let token=localStorage.naanaa_token||'',inboxToken='',deferredInstall=null,currentPage='home';
 let fp=localStorage.naanaa_fp;if(!fp){fp=crypto.randomUUID();localStorage.naanaa_fp=fp}
+function persistSession(){try{localStorage.naanaa_token=token||'';localStorage.naanaa_fp=fp;
+ if(androidApp&&androidApp.saveSession)androidApp.saveSession(JSON.stringify({token:token||'',fp:fp,
+ email:localStorage.naanaa_email||'',device:localStorage.naanaa_device||'',leader:localStorage.naanaa_leader||''}))}catch(e){}}
+persistSession();
+if(androidApp){let b=document.getElementById('installBtn');if(b)b.style.display='none'}
 if('serviceWorker' in navigator){let swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!swReloaded){swReloaded=true;location.reload()}});
 navigator.serviceWorker.register('/sw.js').then(r=>r.update()).catch(()=>{})}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installBtn.textContent='📲 تثبيت نعناع الآن';installMsg.textContent='✅ التثبيت متاح الآن: اضغط زر «تثبيت نعناع الآن» أعلى الشاشة.'});
@@ -237,8 +247,37 @@ else installMsg.innerHTML='للتثبيت من Chrome: اضغط قائمة <b>�
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusAr=s=>({new:'جديدة',awaiting_approval:'بانتظار اعتمادك',in_progress:'قيد التنفيذ / بانتظار ربط المنفذ',done:'منجزة',approved:'معتمدة'}[s]||s||'جديدة');
 function show(id){currentPage=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('nav div').forEach(x=>x.classList.toggle('on',x.dataset.p===id));scrollTo(0,0)}
-async function api(path,opt={}){opt.headers={...(opt.headers||{}),'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})};let r=await fetch(path,opt);let d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||r.status);return d}
-async function login(){try{let d=await api('/api/login',{method:'POST',body:JSON.stringify({email:email.value,fingerprint:fp,device_name:deviceName.value||navigator.platform,invite_code:inviteCode.value})});token=d.token;localStorage.naanaa_token=token;if(d.leader_token)localStorage.naanaa_leader=d.leader_token;show('home');refreshAll()}catch(e){loginMsg.textContent='تعذر الدخول: '+e.message}}
+const errAr=e=>({'unauthorized':'انتهت جلسة الدخول. أعد الدخول ببريدك ثم جرّب مجددًا.','bridge_unauthorized':'جسر المساعد غير مصرّح له.','invalid_email':'البريد غير صحيح.','email_not_allowed':'هذا البريد غير مسموح له بالدخول.','invite_required':'يلزم رمز دعوة الفريق.','wrong_code':'رمز الوارد غير صحيح.'}[e]||e);
+async function rawApi(path,opt={}){opt.headers={...(opt.headers||{}),'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})};
+ let r;try{r=await fetch(path,opt)}catch(e){throw Error('تعذر الاتصال بخادم نعناع. تأكد أن الخادم يعمل ثم جرّب مجددًا.')}
+ let d=await r.json().catch(()=>({}));return{r,d}}
+let reloginPromise=null;
+async function deviceLogin(){if(!androidApp||!androidApp.getDeviceIdentity)return false;
+ try{let id=JSON.parse(androidApp.getDeviceIdentity()||'{}');if(!id.fingerprint||!id.device_key)return false;
+  fp=id.fingerprint;localStorage.naanaa_fp=fp;localStorage.naanaa_device=id.device_name||'جهاز نعناع';
+  let{r,d}=await rawApi('/api/device-login',{method:'POST',body:JSON.stringify(id)});
+  if(!r.ok||!d.token){let lm=document.getElementById('loginMsg');
+   if(lm)lm.textContent=d.message||'تعذر التعرف التلقائي على الجهاز.';
+   let lh=document.getElementById('loginHint');
+   if(lh)lh.textContent='هذا الجهاز غير مسجل بعد؛ ادخل مرة واحدة برمز دعوة الفريق أو بريد القائد.';
+   return false}
+  token=d.token;if(d.leader_token)localStorage.naanaa_leader=d.leader_token;persistSession();return true}
+ catch(e){return false}}
+async function autoRelogin(){if(await deviceLogin())return true;
+ let em=localStorage.naanaa_email;if(!em)return false;
+ if(!reloginPromise)reloginPromise=(async()=>{try{let{r,d}=await rawApi('/api/login',{method:'POST',
+  body:JSON.stringify({email:em,fingerprint:fp,device_name:localStorage.naanaa_device||navigator.platform,invite_code:''})});
+  if(!r.ok||!d.token)return false;token=d.token;if(d.leader_token)localStorage.naanaa_leader=d.leader_token;persistSession();return true}
+  catch(e){return false}finally{setTimeout(()=>reloginPromise=null,1000)}})();
+ return reloginPromise}
+async function api(path,opt={},retried=false){let{r,d}=await rawApi(path,opt);
+ if(r.status===401&&path!=='/api/login'&&!retried&&await autoRelogin())return api(path,opt,true);
+ if(!r.ok){if(r.status===401){let em=document.getElementById('email'),dn=document.getElementById('deviceName');
+   if(em)em.value=localStorage.naanaa_email||'';if(dn)dn.value=localStorage.naanaa_device||'';
+   let lm=document.getElementById('loginMsg');if(lm)lm.textContent='انتهت جلستك. اضغط «دخول» لإعادة الدخول ببريدك، ثم ارجع لأداتك.';
+   show('login')}
+  throw Error(errAr(d.error||('خطأ '+r.status)))}return d}
+async function login(){try{let d=await api('/api/login',{method:'POST',body:JSON.stringify({email:email.value,fingerprint:fp,device_name:deviceName.value||navigator.platform,invite_code:inviteCode.value})});token=d.token;localStorage.naanaa_email=email.value.trim();localStorage.naanaa_device=deviceName.value||navigator.platform;if(d.leader_token)localStorage.naanaa_leader=d.leader_token;persistSession();show('home');refreshAll()}catch(e){loginMsg.textContent='تعذر الدخول: '+e.message}}
 function queue(op){let q=JSON.parse(localStorage.naanaa_queue||'[]');q.push(op);localStorage.naanaa_queue=JSON.stringify(q);status.textContent='غير متصل: '+q.length+' عملية بانتظار المزامنة'}
 async function pushOp(op){try{await api('/api/sync/push',{method:'POST',body:JSON.stringify({ops:[op]})});status.textContent='متصل بالخادم وتمت المزامنة'}catch(e){queue(op)}}
 async function syncNow(){let q=JSON.parse(localStorage.naanaa_queue||'[]');if(q.length){try{await api('/api/sync/push',{method:'POST',body:JSON.stringify({ops:q})});localStorage.naanaa_queue='[]'}catch(e){}}
@@ -578,7 +617,8 @@ async function loadUpdates(){let el=document.getElementById('updateLog');if(!el)
  catch(e){el.textContent='تعذر تحميل سجل التحديثات'}}
 async function refreshAll(){if(!token)return;await syncNow();loadStats();loadExt();if(currentPage==='tasks')loadTasks();if(currentPage==='learn')loadLearning();if(currentPage==='inbox'&&inboxToken)loadMessages()}
 setInterval(refreshAll,15000);
-if(token){show('home');refreshAll()}
+if(androidApp){deviceLogin().then(ok=>{if(ok){show('home');refreshAll()}else show('login')})}
+else if(token){show('home');refreshAll()}
 
 
 async function loadVault(){try{let d=await api('/api/vault/status');
@@ -618,12 +658,15 @@ async function prospectPause(p){await api('/api/prospect/'+(p?'pause':'resume'),
 
 function appInstallState(){let el=document.getElementById('appInstallState');if(!el)return;
  let standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(androidApp){el.textContent='✅ نعناع يعمل الآن كتطبيق APK مثبت على جهازك. الإشعارات أصلية من أندرويد: '+(androidApp.notificationState?androidApp.notificationState():'اضغط تفعيل الإشعارات بإذني');return}
  el.textContent=standalone?'✅ نعناع يعمل الآن كتطبيق مثبت بنافذته الخاصة.':'يعمل الآن في المتصفح — اضغط «تثبيت التطبيق الآن» ليصبح تطبيقًا بنافذته واختصاراته.'
- +(('Notification' in window)?' الإشعارات: '+({granted:'مفعّلة',denied:'مرفوضة من إعدادات الجهاز',default:'لم تُطلب بعد'}[Notification.permission]||Notification.permission):' الإشعارات غير مدعومة في هذا المتصفح.')}
-async function enableNotifications(){if(!('Notification' in window)){alert('الإشعارات غير مدعومة في هذا المتصفح');return}
+ +(('Notification' in window)?' الإشعارات: '+({granted:'مفعّلة',denied:'مرفوضة من إعدادات الجهاز',default:'لم تُطلب بعد'}[Notification.permission]||Notification.permission):' الإشعارات غير متاحة هنا؛ افتح نعناع من تطبيق APK أو متصفح يدعمها.')}
+async function enableNotifications(){if(androidApp&&androidApp.notify){androidApp.notify('نعناع 🌿','الإشعارات الأصلية تعمل. تقريرك اليومي ومعاينات العملاء تصلك هنا بإذنك.');appInstallState();return}
+ if(!('Notification' in window)){alert('الإشعارات غير متاحة هنا؛ افتح نعناع من تطبيق APK لتفعيل إشعارات أندرويد الأصلية.');return}
  let p=await Notification.requestPermission();appInstallState();
  if(p==='granted')testNotification()}
-async function testNotification(){if(!('Notification' in window)||Notification.permission!=='granted'){alert('فعّل الإشعارات أولًا بإذنك');return}
+async function testNotification(){if(androidApp&&androidApp.notify){androidApp.notify('نعناع 🌿','إشعار تجريبي أصلي من تطبيق نعناع.');return}
+ if(!('Notification' in window)||Notification.permission!=='granted'){alert('فعّل الإشعارات أولًا بإذنك');return}
  let reg=await navigator.serviceWorker.ready;
  reg.active&&reg.active.postMessage({type:'SHOW_NOTIFICATION',title:'نعناع 🌿',body:'الإشعارات تعمل. تقريرك اليومي ومعاينات العملاء تصلك هنا بإذنك.',url:'/?page=marketing'})}
 addEventListener('appinstalled',()=>{installMsg.textContent='✅ تم تثبيت نعناع كتطبيق على جهازك.';appInstallState()});
@@ -701,7 +744,7 @@ async function completeBackup(){completePost('/api/complete/backup',{confirm:tru
 async function completeInstallAll(){completePost('/api/complete/install-all',{},connToolsOut)}
 function urlB64ToBytes(s){let pad='='.repeat((4-s.length%4)%4);let raw=atob((s+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function completePushSubscribe(){try{
- if(!('serviceWorker' in navigator)||!('PushManager' in window)){connToolsOut.textContent='Push غير مدعوم في هذا المتصفح/الجهاز.';return}
+ if(androidApp){connToolsOut.textContent='داخل تطبيق APK الإشعارات أصلية من أندرويد؛ اضغط «تفعيل الإشعارات بإذني» في الأجهزة والفريق.';return} if(!('serviceWorker' in navigator)||!('PushManager' in window)){connToolsOut.textContent='Push غير متاح هنا؛ استخدم تطبيق APK للإشعارات الأصلية.';return}
  let perm=await Notification.requestPermission(); if(perm!=='granted'){connToolsOut.textContent='لم تمنح إذن الإشعارات.';return}
  let reg=await navigator.serviceWorker.ready;
  let key=await api('/api/complete/push/public-key');

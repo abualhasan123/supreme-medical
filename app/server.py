@@ -26,7 +26,7 @@ INBOX_CODE = os.environ.get("NAANAA_INBOX_CODE", "")
 MAX_BODY = 24 * 1024 * 1024
 
 
-UI_VERSION = "2026.12.21-2"
+UI_VERSION = "2026.12.21-3"
 def _png_icon(size):
     """Deterministic PNG icon (stdlib only): dark-green field, gold ring, mint leaf.
     Generated in code because binary assets cannot ride the GitHub snapshot push;
@@ -212,7 +212,7 @@ def db():
     CREATE TABLE IF NOT EXISTS leader_log(id TEXT PRIMARY KEY,action TEXT,detail TEXT,created INTEGER);
     CREATE TABLE IF NOT EXISTS device_shortcuts(id TEXT PRIMARY KEY,device_id TEXT,label TEXT,url TEXT,kind TEXT,created INTEGER);
     """)
-    for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"},"devices":{"role":"TEXT DEFAULT 'owner'","restricted":"INTEGER DEFAULT 0","permissions":"TEXT","perms_saved_at":"INTEGER","invite_id":"TEXT"}}.items():
+    for table,cols in {"messages":{"transcript":"TEXT","source":"TEXT","status":"TEXT DEFAULT 'awaiting_approval'","analysis":"TEXT","approved_method":"INTEGER","task_id":"TEXT","duration":"REAL"},"tasks":{"source":"TEXT","result":"TEXT","kind":"TEXT DEFAULT 'text'","message_id":"TEXT","analysis":"TEXT","approved_method":"INTEGER"},"learning":{"status":"TEXT DEFAULT 'saved'"},"devices":{"role":"TEXT DEFAULT 'owner'","restricted":"INTEGER DEFAULT 0","permissions":"TEXT","perms_saved_at":"INTEGER","invite_id":"TEXT","key_hash":"TEXT"}}.items():
         have={r[1] for r in c.execute(f"PRAGMA table_info({table})")}
         for col,typ in cols.items():
             if col not in have: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
@@ -315,7 +315,7 @@ class H(BaseHTTPRequestHandler):
         return (r,d) if d else None
     def require(self,c):
         a=self.auth(c)
-        if not a: self.send_json({"error":"unauthorized"},401)
+        if not a: self.send_json({"error":"unauthorized","message":"انتهت جلسة الدخول. أعد الدخول ببريدك ثم جرّب مجددًا."},401)
         return a
     def do_HEAD(self):
         self.do_GET()
@@ -551,6 +551,43 @@ class H(BaseHTTPRequestHandler):
                 c.execute("UPDATE tasks SET status=?,result=?,updated=? WHERE id=?",(st,str(data.get("result",""))[:10000],now(),tid)); c.commit()
                 return self.send_json({"ok":True,"id":tid,"status":st})
             return self.send_json({"error":"not_found"},404)
+        if p=="/api/device-login":
+            # تعرف تلقائي على جهاز APK بمفتاح محفوظ على الجهاز نفسه؛ لا بريد ولا اسم يُكتب.
+            # أول جهاز يثبت عليه نعناع يصبح القائد، وبعد ربط مفتاحه لا ينتحله جهاز آخر.
+            fp=str(data.get("fingerprint","")).strip(); dkey=str(data.get("device_key","")).strip()
+            name=str(data.get("device_name","جهاز نعناع")).strip()[:80] or "جهاز نعناع"
+            if not fp or len(dkey)<24:
+                return self.send_json({"error":"device_key_missing","message":"مفتاح الجهاز غير موجود. حدّث تطبيق نعناع ثم جرّب مجددًا."},401)
+            dev=c.execute("SELECT * FROM devices WHERE fingerprint=?",(fp,)).fetchone()
+            leader_token=None
+            if dev and dev["deleted"]:
+                return self.send_json({"error":"device_deleted","message":"هذا الجهاز محذوف من نعناع بقرار القائد."},403)
+            if dev:
+                if dev["key_hash"] and not hmac.compare_digest(dev["key_hash"],digest(dkey)):
+                    return self.send_json({"error":"device_key_mismatch","message":"مفتاح هذا الجهاز لا يطابق القائد المسجل. لا يمكن انتحال القائد."},401)
+                if not dev["key_hash"]:
+                    c.execute("UPDATE devices SET key_hash=? WHERE id=?",(digest(dkey),dev["id"]))
+                c.execute("UPDATE devices SET name=?,last_seen=? WHERE id=?",(name,now(),dev["id"]))
+            else:
+                leader=c.execute("SELECT * FROM devices WHERE leader=1 AND deleted=0").fetchone()
+                total=c.execute("SELECT COUNT(*) n FROM devices WHERE deleted=0").fetchone()["n"]
+                if total==0:
+                    did=str(uuid.uuid4()); leader_token=secrets.token_urlsafe(32)
+                    c.execute("INSERT INTO devices(id,fingerprint,name,ua,leader,leader_hash,deleted,created,last_seen,role,key_hash) VALUES(?,?,?,?,1,?,0,?,?,?,?)",
+                              (did,fp,name,self.headers.get("User-Agent",""),digest(leader_token),now(),now(),"leader",digest(dkey)))
+                    dev=c.execute("SELECT * FROM devices WHERE id=?",(did,)).fetchone()
+                elif leader and not leader["key_hash"]:
+                    # ترحيل مرة واحدة: قائد مسجل من المتصفح قبل APK، يُربط بأول تطبيق يثبت عليه.
+                    leader_token=secrets.token_urlsafe(32)
+                    c.execute("UPDATE devices SET fingerprint=?,name=?,key_hash=?,leader_hash=?,last_seen=? WHERE id=?",
+                              (fp,name,digest(dkey),digest(leader_token),now(),leader["id"]))
+                    dev=c.execute("SELECT * FROM devices WHERE id=?",(leader["id"],)).fetchone()
+                else:
+                    return self.send_json({"error":"device_not_registered","message":"هذا الجهاز غير مسجل بعد. ادخل برمز دعوة الفريق أو بريد القائد مرة واحدة."},403)
+            token=secrets.token_urlsafe(32)
+            c.execute("INSERT INTO sessions VALUES(?,?,?,?)",(digest(token),ALLOWED_EMAIL or "leader@naanaa.local",dev["id"],now())); c.commit()
+            return self.send_json({"token":token,"device_id":dev["id"],"leader":bool(dev["leader"]),
+                                   "leader_token":leader_token,"device_name":dev["name"],"auto":True})
         if p=="/api/login":
             email=str(data.get("email","")).strip().lower(); fp=str(data.get("fingerprint","")).strip(); name=str(data.get("device_name","جهاز")).strip()[:80] or "جهاز"
             if not ALLOWED_EMAIL: return self.send_json({"error":"email_not_configured"},503)

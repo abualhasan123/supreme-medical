@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -11,9 +14,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.Settings
+import java.security.MessageDigest
+import java.security.SecureRandom
 import android.view.Gravity
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -33,7 +40,7 @@ import android.widget.Toast
  * تطبيق نعناع الرئيسي (APK حقيقي، ليس ويب/PWA).
  * يفتح واجهة نعناع الحديثة من خادمه المحلي على الجهاز نفسه
  * (افتراضيًا http://127.0.0.1:8765 حيث يعمل خادم Termux)،
- * ويمكن تغيير عنوان الخادم من شاشة الخطأ أو بالضغط المطوّل.
+ * عنوان الخادم لا يُسأل عنه إلا من زر شاشة الخطأ عند تعذر الاتصال.
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
@@ -42,6 +49,57 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("naanaa", MODE_PRIVATE) }
     private val defaultUrl = "http://127.0.0.1:8765"
     private fun serverUrl() = prefs.getString("server_url", defaultUrl) ?: defaultUrl
+
+    /** جسر أندرويد الأصلي: جلسة ثابتة في SharedPreferences وإشعارات أصلية. */
+    inner class AndroidBridge {
+        @JavascriptInterface fun getSession(): String = prefs.getString("session_json", "{}") ?: "{}"
+        @JavascriptInterface fun saveSession(json: String) { prefs.edit().putString("session_json", json).apply() }
+        @JavascriptInterface fun clearSession() { prefs.edit().remove("session_json").apply() }
+        /** هوية الجهاز التلقائية: بصمة ثابتة + مفتاح سري يولد مرة ويحفظ على الجهاز فقط. */
+        @JavascriptInterface fun getDeviceIdentity(): String {
+            var key = prefs.getString("device_key", null)
+            if (key.isNullOrEmpty()) {
+                val bytes = ByteArray(32); SecureRandom().nextBytes(bytes)
+                key = bytes.joinToString("") { "%02x".format(it) }
+                prefs.edit().putString("device_key", key).apply()
+            }
+            val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
+            val fpRaw = "naanaa-apk|" + androidId + "|" + Build.MANUFACTURER + "|" + Build.MODEL
+            val fp = MessageDigest.getInstance("SHA-256").digest(fpRaw.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            val model = Build.MODEL ?: ""
+            val name = if (model.startsWith("SM-S908")) "S22 Ultra القائد"
+                       else (Build.MANUFACTURER + " " + model).trim().ifEmpty { "جهاز نعناع" }
+            fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
+            return "{\"fingerprint\":\"" + fp + "\",\"device_key\":\"" + key +
+                   "\",\"device_name\":\"" + esc(name) + "\"}"
+        }
+        @JavascriptInterface fun notificationState(): String =
+            if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+                "مفعّلة" else "لم تُمنح بعد من أندرويد"
+        @JavascriptInterface fun notify(title: String, body: String) { runOnUiThread { showNativeNotification(title, body) } }
+    }
+
+    private fun showNativeNotification(title: String, body: String) {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 8)
+            Toast.makeText(this, "امنح إذن الإشعارات ثم اضغط الزر مجددًا", Toast.LENGTH_LONG).show()
+            return
+        }
+        val nm = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(
+            NotificationChannel("naanaa", "نعناع", NotificationManager.IMPORTANCE_DEFAULT))
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+        val pi = PendingIntent.getActivity(this, 1, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = android.app.Notification.Builder(this, "naanaa")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title).setContentText(body)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(body))
+            .setContentIntent(pi).setAutoCancel(true).build()
+        nm.notify((System.currentTimeMillis() % 100000).toInt(), n)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,7 +174,7 @@ class MainActivity : Activity() {
         s.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        web.setOnLongClickListener { askServerUrl(); true }
+        web.addJavascriptInterface(AndroidBridge(), "NaanaaAndroid")
         web.webViewClient = object : WebViewClient() {
             override fun onReceivedError(view: WebView, req: WebResourceRequest, err: WebResourceError) {
                 if (req.isForMainFrame) errorBox.visibility = View.VISIBLE
@@ -199,6 +257,8 @@ class MainActivity : Activity() {
         if (::web.isInitialized && web.canGoBack()) web.goBack()
         else @Suppress("DEPRECATION") super.onBackPressed()
     }
+
+    override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
 
     override fun onDestroy() {
         if (::web.isInitialized) web.destroy()
