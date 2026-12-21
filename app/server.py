@@ -14,6 +14,7 @@ import watch_sessions
 import power_tools
 import toolbox
 import family_site
+import generation
 import prospect_preview
 import complete_tools
 
@@ -956,6 +957,7 @@ class H(BaseHTTPRequestHandler):
             elif act=="jellyfin": out=toolbox.jellyfin(DATA,data.get("action","plan"),bool(data.get("confirm")))
             elif act=="api-anything": out=toolbox.api_anything(data.get("target",""),bool(data.get("confirm_terms")))
             elif act=="family-site": out=family_site.run(DATA,data.get("action","status"),**{k:v for k,v in data.items() if k!="action"})
+            elif act=="generate": out=generation.generate(DATA,data.get("kind","status"),data.get("prompt",""),**{k:v for k,v in data.items() if k not in ("kind","prompt")})
             else: out={"ok":False,"error":"not_found"}
             devlog(c,"toolbox:"+act,str(data.get("goal") or data.get("task") or "")[:120]); c.commit()
             return self.send_json(out,200 if out.get("ok") else 400)
