@@ -113,30 +113,42 @@ def design_png(svg_meta, title, subtitle, footer, out_dir, bg=None, accent=None,
     def font(size):
         try: return ImageFont.truetype(font_path, size) if font_path else ImageFont.load_default()
         except Exception: return ImageFont.load_default()
-    shaped = True
+    # تشكيل عربي حقيقي: libraqm داخل Pillow أولًا، ثم reshaper/bidi، وإلا تنبيه صادق
+    raqm = False
     try:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
-        shape = lambda s: get_display(arabic_reshaper.reshape(s))
+        from PIL import features
+        raqm = bool(features.check("raqm"))
     except Exception:
-        shaped = False
+        raqm = False
+    shaped = raqm
+    if raqm:
         shape = lambda s: s
+        text_kw = {"direction": "rtl", "language": "ar"}
+    else:
+        text_kw = {}
+        try:
+            import arabic_reshaper
+            from bidi.algorithm import get_display
+            shape = lambda s: get_display(arabic_reshaper.reshape(s))
+            shaped = True
+        except Exception:
+            shape = lambda s: s
     tsize = max(44, int(w * 0.078)); ssize = max(28, int(w * 0.042)); fsize = max(24, int(w * 0.034))
     tlines = _wrap(title, max(10, int(w / (tsize * 0.62))))
     slines = _wrap(subtitle, max(16, int(w / (ssize * 0.58)))) if subtitle else []
     ty = int(h * 0.40) - (len(tlines) - 1) * int(tsize * 0.65)
     for i, line in enumerate(tlines):
-        d.text((w/2, ty + i*int(tsize*1.3)), shape(line), font=font(tsize), fill=acc, anchor="mm")
+        d.text((w/2, ty + i*int(tsize*1.3)), shape(line), font=font(tsize), fill=acc, anchor="mm", **text_kw)
     sy = ty + len(tlines) * int(tsize * 1.3) + int(ssize * 1.2)
     for i, line in enumerate(slines):
-        d.text((w/2, sy + i*int(ssize*1.5)), shape(line), font=font(ssize), fill=inkc, anchor="mm")
+        d.text((w/2, sy + i*int(ssize*1.5)), shape(line), font=font(ssize), fill=inkc, anchor="mm", **text_kw)
     if footer:
-        d.text((w/2, int(h*0.93)), shape(footer), font=font(fsize), fill=acc, anchor="mm")
+        d.text((w/2, int(h*0.93)), shape(footer), font=font(fsize), fill=acc, anchor="mm", **text_kw)
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     name = "design-" + uuid.uuid4().hex[:8] + ".png"
     img.save(out_dir / name)
     note = "PNG رُندر محليًا بـ Pillow." + ("" if shaped else
-           " تنبيه صادق: مكتبة تشكيل العربية غير مثبتة، فقد تظهر الحروف منفصلة في PNG؛ SVG سليم دائمًا.")
+           " تنبيه صادق: لا libraqm ولا مكتبة تشكيل عربية على هذا الجهاز، فقد تظهر الحروف منفصلة في PNG؛ SVG سليم دائمًا.")
     return name, note
 
 def make_design(inp, out_dir):
@@ -231,6 +243,12 @@ def make_video(inp, out_dir):
     topic = str(inp.get("topic", "")).strip()
     if not topic: return {"error": "اكتب موضوع الفيديو"}
     scenes = video_script(topic, inp.get("seconds", 60))
+    cta = None
+    try:
+        import complete_tools
+        scenes, cta = complete_tools.inject_cta(scenes, topic, inp.get("next_topic", ""), inp.get("next_when", ""))
+    except Exception:
+        cta = None
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     srt_name = "subs-" + uuid.uuid4().hex[:8] + ".srt"
     (out_dir / srt_name).write_text(make_srt(scenes), encoding="utf-8")
@@ -242,7 +260,7 @@ def make_video(inp, out_dir):
     preview, note = render_preview(scenes, inp.get("orientation", "vertical"),
                                    out_dir, music=bool(inp.get("music", True)))
     return {"result": {"scenes": scenes, "srt_file": srt_name, "script_file": script_name,
-                       "preview_file": preview, "tts": tts_status()},
+                       "preview_file": preview, "tts": tts_status(), "cta": cta},
             "honesty": note}
 
 # ---------------- Code environment ----------------

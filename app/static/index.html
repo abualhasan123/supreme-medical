@@ -95,11 +95,19 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <label class="small">النص <input type="color" id="designInk" value="#ffffff" style="width:70px;padding:2px"></label>
 <button onclick="makeDesign()">إنشاء التصميم فعليًا</button><div id="designOut"></div></div>
 <div class="card"><h1>🎬 استوديو الفيديو</h1><p id="videoState" class="small">جارٍ فحص الحالة…</p>
-<input id="videoTopic" placeholder="موضوع الفيديو">
+<input id="videoTopic" placeholder="موضوع الفيديو"><input id="videoNextTopic" placeholder="موضوع الحلقة القادمة (لدعوة الاشتراك داخل الفيديو)"><input id="videoNextWhen" placeholder="موعد الحلقة القادمة إن كان مؤكدًا">
 <select id="videoOrient" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"><option value="vertical">عمودي 720x1280 (ريلز/تيك توك)</option><option value="wide">أفقي 1280x720 (يوتيوب/شاشة)</option></select>
 <input id="videoSeconds" type="number" value="60" min="15" max="180" placeholder="مدة السكربت بالثواني">
 <label class="small"><input type="checkbox" id="videoMusic" checked style="width:auto"> موسيقى نغمية هادئة في المعاينة</label>
 <button onclick="makeVideo()">إنشاء السكربت والترجمة والمعاينة</button><div id="videoOut"></div></div>
+<div class="card"><h2>🔔 دعوة الاشتراك داخل الفيديو</h2><p class="small">مسموعة ومكتوبة في المنتصف بعد المعلومة وفي النهاية، لا في الوصف فقط.</p>
+<input id="ctaTopic" placeholder="موضوع الحلقة"><input id="ctaNext" placeholder="موضوع الحلقة القادمة"><input id="ctaWhen" placeholder="موعدها إن كان مؤكدًا">
+<button onclick="completeCta()">ابنِ الدعوة</button><div id="ctaOut"></div></div>
+<div class="card"><h2>🎥 OBS وGIMP/Krita وyt-dlp</h2>
+<button onclick="completeObs()">جهّز مشاهد OBS</button><button class="alt" onclick="completeImageScripts()">جهّز سكربت GIMP/Krita</button>
+<input id="ytdlpUrl" placeholder="رابط وسائط مسموح لك بتنزيلها">
+<button onclick="completeYtdlp('info')">بيانات الوسائط</button><button class="alt" onclick="completeYtdlp('download')">تحميل المسموح بموافقتي</button>
+<div id="studioToolsOut"></div></div>
 </section>
 <section id="code" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="code">جارٍ تحميل الأدوات…</div></div><div class="card"><h1>💻 بيئة البرمجة</h1><p id="codeState" class="small">جارٍ فحص الحالة…</p>
 <input id="projName" placeholder="اسم مشروع جديد">
@@ -119,7 +127,12 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <div id="codeOut"></div></div></section>
 <section id="work" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="work">جارٍ تحميل الأدوات…</div></div><div class="card"><h1>🧭 بيئة العمل</h1><div id="workOut">جارٍ التحميل…</div>
 <input id="workSearch" placeholder="ابحث في المهام والرسائل والتعلم والمشاريع">
-<button onclick="searchWork()">بحث</button><div id="workHits"></div></div></section>
+<button onclick="searchWork()">بحث</button><div id="workHits"></div></div><div class="card"><h2>📄 LibreOffice والنسخ الاحتياطي</h2>
+<input id="loTitle" placeholder="عنوان المستند"><textarea id="loContent" placeholder="محتوى المستند العربي"></textarea>
+<select id="loFormat"><option value="pdf">PDF</option><option value="docx">Word</option><option value="odt">ODT</option><option value="html">HTML</option></select>
+<button onclick="completeLibreOffice()">حوّل فعليًا</button>
+<button class="alt" onclick="completeBackup()">نسخة احتياطية كاملة بموافقتي</button><div id="workToolsOut"></div></div>
+</section>
 <section id="devices" class="page"><div class="card"><h1>👥 الأجهزة والفريق والصلاحيات</h1>
 <p id="deviceInfo">كل النسخ تظهر للقائد S22 Ultra. المشاركة داخل نعناع فقط.</p>
 <input id="inviteLabel" placeholder="اسم عضو/جهاز الفريق، مثال: S24"><button onclick="createInvite()">➕ دعوة داخل نعناع</button><p id="inviteOut"></p>
@@ -188,6 +201,11 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <div class="card"><h2>➕ إضافة موصل مستقبلي</h2><input id="newConnId" placeholder="المعرف بالإنجليزية"><input id="newConnName" placeholder="الاسم">
 <input id="newConnEnv" placeholder="متغير المفتاح NAANAA_..."><input id="newConnTest" placeholder="رابط اختبار اختياري">
 <button onclick="addConnector()">إضافة بموافقتي</button><p id="newConnMsg"></p></div>
+<div class="card"><h2>🔔 Push من خادم نعناع + المثبت الشامل</h2>
+<p class="small">إشعارات Push حقيقية بمفاتيح VAPID على خادمك، بعد إذنك على هذا الجهاز. المثبت الشامل يجهز أدوات Windows/Termux مرة واحدة دون دفع أو تسجيل.</p>
+<button onclick="completePushSubscribe()">اشترك في Push على هذا الجهاز</button>
+<button class="alt" onclick="completePushSend()">إرسال Push تجريبي بموافقتي</button>
+<button onclick="completeInstallAll()">جهّز المثبت الشامل</button><div id="connToolsOut"></div></div>
 </section>
 <section id="vault" class="page">
 <div class="card"><h1>🔐 مخزن البيانات الآمن</h1><p id="vaultState">جارٍ الفحص…</p>
@@ -482,7 +500,7 @@ async function shareFile(name){try{let b=await(await fetch('/api/files/'+name,{h
  else alert('المشاركة المباشرة غير متاحة في هذا المتصفح؛ نزّل الملف وشاركه يدويًا.')}
  catch(e){if(e.name!=='AbortError')alert('تعذرت المشاركة: '+e.message)}}
 async function makeVideo(){videoOut.innerHTML='جارٍ تجهيز السكربت والرندر…';
- try{let d=await api('/api/studio/video',{method:'POST',body:JSON.stringify({topic:videoTopic.value,orientation:videoOrient.value,seconds:+videoSeconds.value||60,music:videoMusic.checked})});
+ try{let d=await api('/api/studio/video',{method:'POST',body:JSON.stringify({topic:videoTopic.value,orientation:videoOrient.value,seconds:+videoSeconds.value||60,music:videoMusic.checked,next_topic:videoNextTopic.value,next_when:videoNextWhen.value})});
  let r=d.result;
  videoOut.innerHTML=r.scenes.map(sc=>'<div class="item"><b>'+sc.start+'–'+sc.end+'ث ['+esc(sc.name)+']</b><p>🎙 '+esc(sc.voice)+'</p><p class="small">🎥 '+esc(sc.visual)+'</p></div>').join('')
  +(r.preview_file?'<video controls style="width:100%;border-radius:16px" src="/api/files/'+r.preview_file+'"></video>':'')
@@ -666,5 +684,27 @@ async function loadCompanion(){let d=await api('/api/toolbox/companion');compani
 
 async function runMarketingSystem(){let d=await api('/api/toolbox/marketing-system',{method:'POST',body:JSON.stringify({topic:mktSysTopic.value,platform:mktPlatform.value||'تيك توك'})});
  mktSysOut.innerHTML='<div class="output"><pre>'+esc(JSON.stringify(d,null,1))+'</pre></div>'}
+async function completePost(path,body,out){try{let d=await api(path,{method:'POST',body:JSON.stringify(body||{})});
+ out.innerHTML='<div class="output"><pre>'+esc(JSON.stringify(d,null,1))+'</pre></div>'}catch(e){out.textContent='تعذر: '+e.message}}
+async function completeHealth(){completePost('/api/complete/health',{},completeOut)}
+async function completeJobs(){try{let d=await api('/api/complete/jobs');completeOut.innerHTML='<div class="output"><pre>'+esc(JSON.stringify(d,null,1))+'</pre></div>'}catch(e){completeOut.textContent=e.message}}
+async function addLocalJob(){completePost('/api/complete/jobs',{action:'add',kind:'health-audit',every_seconds:86400},completeOut)}
+async function completeCta(){completePost('/api/complete/cta',{topic:ctaTopic.value,next_topic:ctaNext.value,next_when:ctaWhen.value},ctaOut)}
+async function completeObs(){completePost('/api/complete/obs',{},studioToolsOut)}
+async function completeImageScripts(){completePost('/api/complete/image-scripts',{title:ctaTopic.value||'نعناع'},studioToolsOut)}
+async function completeYtdlp(action){completePost('/api/complete/ytdlp',{url:ytdlpUrl.value,action:action,confirm:action==='download',allowed:action==='download'},studioToolsOut)}
+async function completeLibreOffice(){completePost('/api/complete/libreoffice',{title:loTitle.value,content:loContent.value,format:loFormat.value},workToolsOut)}
+async function completeBackup(){completePost('/api/complete/backup',{confirm:true},workToolsOut)}
+async function completeInstallAll(){completePost('/api/complete/install-all',{},connToolsOut)}
+function urlB64ToBytes(s){let pad='='.repeat((4-s.length%4)%4);let raw=atob((s+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function completePushSubscribe(){try{
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)){connToolsOut.textContent='Push غير مدعوم في هذا المتصفح/الجهاز.';return}
+ let perm=await Notification.requestPermission(); if(perm!=='granted'){connToolsOut.textContent='لم تمنح إذن الإشعارات.';return}
+ let reg=await navigator.serviceWorker.ready;
+ let key=await api('/api/complete/push/public-key');
+ let sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToBytes(key.public_key)});
+ completePost('/api/complete/push-subscribe',{subscription:sub.toJSON()},connToolsOut);
+}catch(e){connToolsOut.textContent='تعذر اشتراك Push: '+e.message}}
+async function completePushSend(){completePost('/api/complete/push-send',{title:'نعناع 🌿',body:'إشعار Push تجريبي من خادم نعناع',url:'/',confirm:true},connToolsOut)}
 loadToolbox();
 </script></html>

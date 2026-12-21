@@ -14,6 +14,7 @@ import watch_sessions
 import power_tools
 import toolbox
 import prospect_preview
+import complete_tools
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -400,6 +401,9 @@ class H(BaseHTTPRequestHandler):
         if p=="/api/prospect/status": return self.send_json(prospect_preview.status(DATA))
         if p=="/api/prospect/report": return self.send_json(prospect_preview.daily_report(DATA,force=q.get("force",[""])[0]=="1"))
         if p=="/api/toolbox/router": return self.send_json(toolbox.model_router())
+        if p=="/api/complete/status": return self.send_json(complete_tools.health_audit(DATA))
+        if p=="/api/complete/push/public-key": return self.send_json({"ok":True,"public_key":complete_tools.vapid_keys(DATA)["public"]})
+        if p=="/api/complete/jobs": return self.send_json(complete_tools.local_jobs(DATA,"list"))
         if p=="/api/toolbox/memory": return self.send_json(toolbox.project_memory(DATA,"list",q.get("project",[""])[0],"",q.get("q",[""])[0]))
         if p=="/api/toolbox/companion": return self.send_json(toolbox.companion_profile(DATA))
         if p=="/api/power/status":
@@ -887,6 +891,22 @@ class H(BaseHTTPRequestHandler):
             else: out={"ok":False,"error":"not_found"}
             devlog(c,"prospect:"+act,str(data.get("name") or data.get("id") or "")[:100]); c.commit()
             return self.send_json(out,200 if out.get("ok") else 400)
+        if p.startswith("/api/complete/"):
+            act=p.rsplit("/",1)[-1]
+            if act=="cta": out=complete_tools.cta_plan(data.get("topic",""),data.get("next_topic",""),data.get("next_when",""),data.get("platform","يوتيوب"))
+            elif act=="obs": out=complete_tools.obs_scene_collection(DATA,data.get("name","نعناع"))
+            elif act=="image-scripts": out=complete_tools.image_batch_scripts(DATA,data.get("title","نعناع"))
+            elif act=="libreoffice": out=complete_tools.libreoffice_convert(DATA,data.get("title","مستند نعناع"),data.get("content",""),data.get("format","pdf"))
+            elif act=="ytdlp": out=complete_tools.ytdlp(DATA,data.get("url",""),data.get("action","info"),bool(data.get("confirm")),bool(data.get("allowed")))
+            elif act=="install-all": out=complete_tools.install_all_scripts(DATA)
+            elif act=="backup": out=complete_tools.backup_full(DATA,bool(data.get("confirm")))
+            elif act=="push-subscribe": out=complete_tools.push_subscribe(DATA,data.get("subscription") or {})
+            elif act=="push-send": out=complete_tools.push_send(DATA,data.get("title","نعناع"),data.get("body",""),data.get("url","/"),bool(data.get("confirm")))
+            elif act=="jobs": out=complete_tools.local_jobs(DATA,data.get("action","list"),data)
+            elif act=="health": out=complete_tools.health_audit(DATA)
+            else: out={"ok":False,"error":"not_found"}
+            devlog(c,"complete:"+act,str(data.get("topic") or data.get("title") or "")[:100]); c.commit()
+            return self.send_json(out,403 if out.get("needs_confirm") else 200 if out.get("ok") else 400)
         if p=="/api/marketing/run":
             out=marketing_team.run(c,str(data.get("tool","")),data.get("topic",""),data.get("platform",""),bool(data.get("confirm")))
             devlog(c,"marketing",str(data.get("tool",""))[:80]); c.commit()
@@ -998,6 +1018,6 @@ class H(BaseHTTPRequestHandler):
         self.send_json({"error":"not_found"},404)
 
 if __name__=="__main__":
-    db().close(); prospect_preview.start_worker(DATA); port=int(os.environ.get("PORT","8765")); host=os.environ.get("HOST","0.0.0.0")
+    db().close(); prospect_preview.start_worker(DATA); complete_tools.start_worker(DATA); port=int(os.environ.get("PORT","8765")); host=os.environ.get("HOST","0.0.0.0")
     print(f"Naanaa running http://{host}:{port} data={DATA}",flush=True)
     ThreadingHTTPServer((host,port),H).serve_forever()
