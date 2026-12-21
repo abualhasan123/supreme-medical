@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Naanaa local server: Python stdlib + SQLite. No paid dependencies."""
-import base64, hashlib, re, hmac, json, mimetypes, os, secrets, sqlite3, subprocess, time, uuid
+import base64, hashlib, re, hmac, json, mimetypes, os, secrets, sqlite3, struct, subprocess, time, uuid, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -24,6 +24,39 @@ UPLOADS = DATA / "uploads"
 ALLOWED_EMAIL = os.environ.get("NAANAA_EMAIL", "").strip().lower()
 INBOX_CODE = os.environ.get("NAANAA_INBOX_CODE", "")
 MAX_BODY = 24 * 1024 * 1024
+
+
+UI_VERSION = "2026.12.21-2"
+def _png_icon(size):
+    """Deterministic PNG icon (stdlib only): dark-green field, gold ring, mint leaf.
+    Generated in code because binary assets cannot ride the GitHub snapshot push;
+    a missing icon file silently breaks Chrome installability."""
+    rows=[]
+    c=size/2
+    for y in range(size):
+        row=bytearray([0])
+        for x in range(size):
+            dx,dy=(x-c)/c,(y-c)/c
+            d=(dx*dx+dy*dy)**0.5
+            # leaf: rotated ellipse
+            u=(dx+dy)*0.7071; v=(dx-dy)*0.7071
+            leaf=((u/0.62)**2+(v/0.30)**2)<1 and u>-0.62
+            vein=leaf and abs(v)<0.035
+            if vein: r,g,b=11,46,28
+            elif leaf: r,g,b=57,255,136
+            elif 0.80<d<0.92: r,g,b=242,201,76
+            else: r,g,b=11,46,28
+            row+=bytes((r,g,b,255))
+        rows.append(bytes(row))
+    raw=b"".join(rows)
+    def chunk(t,data):
+        return struct.pack(">I",len(data))+t+data+struct.pack(">I",zlib.crc32(t+data)&0xffffffff)
+    ihdr=struct.pack(">IIBBBBB",size,size,8,6,0,0,0)
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",ihdr)+chunk(b"IDAT",zlib.compress(raw,6))+chunk(b"IEND",b"")
+_ICON_CACHE={}
+def icon_png(size):
+    if size not in _ICON_CACHE: _ICON_CACHE[size]=_png_icon(size)
+    return _ICON_CACHE[size]
 
 def now(): return int(time.time())
 def app_version():
@@ -284,15 +317,25 @@ class H(BaseHTTPRequestHandler):
         a=self.auth(c)
         if not a: self.send_json({"error":"unauthorized"},401)
         return a
+    def do_HEAD(self):
+        self.do_GET()
     def do_GET(self):
         u=urlparse(self.path); p=u.path
         if p.startswith("/api/"): return self.api_get(p,parse_qs(u.query))
+        if p in ("/assets/icon-192.png","/assets/icon-512.png","/assets/identity.png"):
+            b=icon_png(192 if "192" in p else 512)
+            self.send_response(200); self.send_header("Content-Type","image/png")
+            self.send_header("Content-Length",str(len(b))); self.send_header("Cache-Control","public, max-age=86400")
+            self.end_headers(); return self.wfile.write(b)
         rel="index.html" if p=="/" else p.lstrip("/")
         f=(STATIC/rel).resolve()
         if STATIC.resolve() not in f.parents and f!=STATIC.resolve(): return self.send_error(404)
         if not f.is_file(): f=STATIC/"index.html"
         b=f.read_bytes(); self.send_response(200); self.send_header("Content-Type",mimetypes.guess_type(f)[0] or "application/octet-stream")
-        self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
+        self.send_header("Content-Length",str(len(b)))
+        # Never let a phone keep serving yesterday's UI from HTTP cache.
+        self.send_header("Cache-Control","no-cache, no-store, must-revalidate" if f.suffix in (".html",".js",".webmanifest") else "public, max-age=3600")
+        self.end_headers(); self.wfile.write(b)
     def bridge_ok(self):
         t=os.environ.get("NAANAA_BRIDGE_TOKEN","").strip()
         return bool(t) and hmac.compare_digest(self.headers.get("X-Bridge-Token",""),t)
@@ -318,7 +361,7 @@ class H(BaseHTTPRequestHandler):
         a=self.require(c)
         if not a: return
         sess,dev=a
-        if p=="/api/updates": return self.send_json({"version":app_version(),"auto_update":True,"interval_seconds":int(os.environ.get("NAANAA_UPDATE_INTERVAL","180")),"log":update_log(),"honesty":"أفحص GitHub تلقائيًا، أحدث وأعيد تشغيل الخادم، وأتراجع عند الفشل. البيانات والجلسات محفوظة. لا تثبيت أدوات خارجية ولا نشر أو إرسال أو شراء دون موافقتك."})
+        if p=="/api/updates": return self.send_json({"version":app_version(),"ui_version":UI_VERSION,"auto_update":True,"interval_seconds":int(os.environ.get("NAANAA_UPDATE_INTERVAL","180")),"log":update_log(),"honesty":"أفحص GitHub تلقائيًا، أحدث وأعيد تشغيل الخادم، وأتراجع عند الفشل. البيانات والجلسات محفوظة. لا تثبيت أدوات خارجية ولا نشر أو إرسال أو شراء دون موافقتك."})
         if p=="/api/me": return self.send_json({"email":sess["email"],"device":dict(dev),"leader":bool(dev["leader"])})
         if p=="/api/devices":
             if not dev["leader"]: return self.send_json({"error":"leader_only"},403)

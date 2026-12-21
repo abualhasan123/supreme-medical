@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>نعناع</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b2e1c">
 <style>
-*{box-sizing:border-box;font-family:system-ui,Tahoma}body{margin:0;color:#fff;background:url(/assets/identity.jpg) center/cover fixed;min-height:100vh}body:before{content:"";position:fixed;inset:0;background:linear-gradient(160deg,rgba(0,0,0,.58),rgba(4,35,20,.42));backdrop-filter:blur(3px)}
+*{box-sizing:border-box;font-family:system-ui,Tahoma}body{margin:0;color:#fff;background:linear-gradient(160deg,#0b2e1c,#14532d) center/cover fixed;min-height:100vh}body:before{content:"";position:fixed;inset:0;background:linear-gradient(160deg,rgba(0,0,0,.58),rgba(4,35,20,.42));backdrop-filter:blur(3px)}
 .app{position:relative;max-width:980px;margin:auto;padding:16px 14px 116px}header,.card{background:rgba(8,20,14,.48);border:1px solid rgba(255,215,120,.55);border-radius:24px;backdrop-filter:blur(18px);box-shadow:0 18px 45px rgba(0,0,0,.35)}
 header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px}.logo{font-size:34px;font-weight:950}.card{padding:20px;margin-top:16px;animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(28px,6vw,46px);margin:8px 0}p{line-height:1.8;color:#f6ecd4}button{border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:900;cursor:pointer;background:#f2c94c;color:#171106;margin:5px;transition:.18s}button:hover{transform:translateY(-1px);filter:brightness(1.05)}button:active{transform:scale(.97)}button.alt{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.5)}button.danger{background:rgba(180,35,35,.75);color:#fff}button:disabled{opacity:.55;cursor:wait}
@@ -12,7 +12,7 @@ nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);wid
 .output{border:1px solid rgba(255,215,120,.5);border-radius:16px;padding:14px;margin:10px 0;background:rgba(255,255,255,.06)}.output pre{white-space:pre-wrap;font-family:inherit;line-height:1.9;margin:8px 0}.output mark{background:#f2c94c;color:#171106;border-radius:4px;padding:0 3px}.item{border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:15px;margin:12px 0;background:rgba(0,0,0,.24)}.methods button{display:block;width:100%;text-align:right;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,215,120,.45)}.methods button.approved{background:rgba(45,140,80,.65)}audio{width:100%;margin-top:10px}.small{font-size:14px;color:#ffe9ad}.status{font-weight:850}
 body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 </style>
-<div class="app"><header><div class="logo">👑🌿 نعناع</div><button id="installBtn" class="alt">تثبيت التطبيق</button></header><p id="installMsg" class="small"></p>
+<div class="app"><header><div class="logo">👑🌿 نعناع <span class="pill" id="uiVersion">نسخة الواجهة 2026.12.21-2</span></div><button id="installBtn">📲 تثبيت التطبيق</button></header><p id="installMsg" class="small"></p>
 <section id="login" class="page active"><div class="card"><h1>دخول نعناع</h1><p>ادخل بريدك فقط كما اخترت، واسم هذا الجهاز.</p><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="deviceName" placeholder="اسم الجهاز، مثال: S22 Ultra القائد"><input id="inviteCode" placeholder="رمز دعوة الفريق داخل نعناع (إن وجد)"><button onclick="login()">دخول</button><p id="loginMsg"></p></div></section>
 <section id="home" class="page"><div class="card" style="text-align:center"><div class="robot" id="robotFace">🤖🌿</div><p id="robotMood" class="small">نعناع جاهز</p><button class="alt" onclick="toggleTheme()">🟡🟢 وضع ذهبي/أخضر</button><h1>مرحبًا أبو الحسن 👋</h1><p class="office">مكتب آفاق الإنجاز العقاري</p><p>كيف أستطيع مساعدتك اليوم؟</p><p id="status" class="status">جارٍ فحص الاتصال بالخادم…</p>
 <button id="taskMic" class="voice" onclick="toggleRecord('task')" aria-label="يا نعناع">🎙<br><span style="font-size:17px">يا نعناع</span></button><div id="taskWave" class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="taskRecStatus">اضغط الميكروفون لبدء مهمة صوتية، واضغطه مجددًا للإيقاف. الحد الأقصى 5 دقائق.</p>
@@ -228,9 +228,12 @@ function toggleTheme(){let g=document.body.classList.toggle('green');document.bo
 if(localStorage.naanaa_theme==='green')document.body.classList.add('green');
 let token=localStorage.naanaa_token||'',inboxToken='',deferredInstall=null,currentPage='home';
 let fp=localStorage.naanaa_fp;if(!fp){fp=crypto.randomUUID();localStorage.naanaa_fp=fp}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
-installBtn.onclick=async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice}else installMsg.textContent='من قائمة المتصفح اختر تثبيت التطبيق. في آيفون: مشاركة ثم إضافة إلى الشاشة الرئيسية.'};
+if('serviceWorker' in navigator){let swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!swReloaded){swReloaded=true;location.reload()}});
+navigator.serviceWorker.register('/sw.js').then(r=>r.update()).catch(()=>{})}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installBtn.textContent='📲 تثبيت نعناع الآن';installMsg.textContent='✅ التثبيت متاح الآن: اضغط زر «تثبيت نعناع الآن» أعلى الشاشة.'});
+installBtn.onclick=async()=>{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){installMsg.textContent='✅ نعناع مثبت ويعمل كتطبيق الآن.';return}
+if(deferredInstall){deferredInstall.prompt();let c=await deferredInstall.userChoice;installMsg.textContent=c.outcome==='accepted'?'✅ جارٍ تثبيت نعناع…':'لم يُثبّت بعد. اضغط الزر مجددًا أو من قائمة Chrome ⋮ اختر «تثبيت التطبيق».'}
+else installMsg.innerHTML='للتثبيت من Chrome: اضغط قائمة <b>⋮</b> أعلى المتصفح ← <b>تثبيت التطبيق</b> (أو «إضافة إلى الشاشة الرئيسية») ← <b>تثبيت</b>. في آيفون Safari: مشاركة ← إضافة إلى الشاشة الرئيسية. إن لم يظهر خيار التثبيت حدّث الصفحة مرة وانتظر ثواني ثم جرّب الزر مجددًا.'};
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusAr=s=>({new:'جديدة',awaiting_approval:'بانتظار اعتمادك',in_progress:'قيد التنفيذ / بانتظار ربط المنفذ',done:'منجزة',approved:'معتمدة'}[s]||s||'جديدة');
 function show(id){currentPage=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('nav div').forEach(x=>x.classList.toggle('on',x.dataset.p===id));scrollTo(0,0)}
