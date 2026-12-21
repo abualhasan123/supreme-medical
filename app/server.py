@@ -870,6 +870,7 @@ class H(BaseHTTPRequestHandler):
             elif act=="companion": out=toolbox.companion_profile(DATA,data.get("action","get"),data.get("instructions"))
             elif act=="moneyprinter": out=toolbox.money_printer(DATA,data.get("topic",""))
             elif act=="jellyfin": out=toolbox.jellyfin(DATA,data.get("action","plan"),bool(data.get("confirm")))
+            elif act=="api-anything": out=toolbox.api_anything(data.get("target",""),bool(data.get("confirm_terms")))
             else: out={"ok":False,"error":"not_found"}
             devlog(c,"toolbox:"+act,str(data.get("goal") or data.get("task") or "")[:120]); c.commit()
             return self.send_json(out,200 if out.get("ok") else 400)
