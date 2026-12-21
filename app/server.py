@@ -13,6 +13,7 @@ import marketing_team
 import watch_sessions
 import power_tools
 import toolbox
+import family_site
 import prospect_preview
 import complete_tools
 
@@ -954,6 +955,7 @@ class H(BaseHTTPRequestHandler):
             elif act=="moneyprinter": out=toolbox.money_printer(DATA,data.get("topic",""))
             elif act=="jellyfin": out=toolbox.jellyfin(DATA,data.get("action","plan"),bool(data.get("confirm")))
             elif act=="api-anything": out=toolbox.api_anything(data.get("target",""),bool(data.get("confirm_terms")))
+            elif act=="family-site": out=family_site.run(DATA,data.get("action","status"),**{k:v for k,v in data.items() if k!="action"})
             else: out={"ok":False,"error":"not_found"}
             devlog(c,"toolbox:"+act,str(data.get("goal") or data.get("task") or "")[:120]); c.commit()
             return self.send_json(out,200 if out.get("ok") else 400)
