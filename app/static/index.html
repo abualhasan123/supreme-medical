@@ -1,40 +1,50 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>نعناع</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b2e1c">
 <style>
-*{box-sizing:border-box;font-family:system-ui,Tahoma}body{margin:0;color:#fff;background:linear-gradient(160deg,#0b2e1c,#14532d) center/cover fixed;min-height:100vh}body:before{content:"";position:fixed;inset:0;background:linear-gradient(160deg,rgba(0,0,0,.58),rgba(4,35,20,.42));backdrop-filter:blur(3px)}
-.app{position:relative;max-width:980px;margin:auto;padding:16px 14px 116px}header,.card{background:rgba(8,20,14,.48);border:1px solid rgba(255,215,120,.55);border-radius:24px;backdrop-filter:blur(18px);box-shadow:0 18px 45px rgba(0,0,0,.35)}
-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px}.logo{font-size:34px;font-weight:950}.card{padding:20px;margin-top:16px;animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+*{box-sizing:border-box;font-family:system-ui,Tahoma}html,body{width:100%;max-width:100%;overflow-x:hidden}body{margin:0;color:#fff;background:linear-gradient(160deg,#0b2e1c,#14532d) center/cover fixed;min-height:100vh}body:before{content:"";position:fixed;inset:0;background:linear-gradient(160deg,rgba(0,0,0,.58),rgba(4,35,20,.42));backdrop-filter:blur(3px)}
+.app{position:relative;width:100%;max-width:980px;margin:auto;padding:16px 12px 154px}header,.card{background:rgba(8,20,14,.48);border:1px solid rgba(255,215,120,.55);border-radius:24px;backdrop-filter:blur(18px);box-shadow:0 18px 45px rgba(0,0,0,.35)}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:16px}.logo{font-size:clamp(24px,7vw,34px);font-weight:950;min-width:0;overflow-wrap:anywhere}.card{padding:20px;margin-top:16px;animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 h1{font-size:clamp(28px,6vw,46px);margin:8px 0}p{line-height:1.8;color:#f6ecd4}button{border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:900;cursor:pointer;background:#f2c94c;color:#171106;margin:5px;transition:.18s}button:hover{transform:translateY(-1px);filter:brightness(1.05)}button:active{transform:scale(.97)}button.alt{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.5)}button.danger{background:rgba(180,35,35,.75);color:#fff}button:disabled{opacity:.55;cursor:wait}
-input,textarea{width:100%;padding:16px;margin:8px 0;border-radius:16px;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.42);color:#fff;font-size:17px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.22);align-items:center}.pill{background:rgba(242,201,76,.22);color:#ffe59a;border-radius:999px;padding:5px 11px;white-space:nowrap}.count{font-size:34px;font-weight:950;color:#ffd978}
-nav{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);width:min(760px,94vw);display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px;background:rgba(5,15,10,.78);border:1px solid rgba(255,215,120,.55);border-radius:22px;backdrop-filter:blur(18px);text-align:center;font-weight:900}nav div{padding:12px 3px;border-radius:14px;cursor:pointer;transition:.18s}nav div:hover,nav div.on{background:rgba(242,201,76,.22)}
+input,textarea{width:100%;padding:16px;margin:8px 0;border-radius:16px;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.42);color:#fff;font-size:17px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px}.row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;overflow-wrap:anywhere;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.22);align-items:center}.pill{background:rgba(242,201,76,.22);color:#ffe59a;border-radius:999px;padding:5px 11px;white-space:nowrap}.count{font-size:34px;font-weight:950;color:#ffd978}
+nav{position:fixed;z-index:5;bottom:10px;left:8px;right:8px;width:auto;max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px;background:rgba(5,15,10,.78);border:1px solid rgba(255,215,120,.55);border-radius:22px;backdrop-filter:blur(18px);text-align:center;font-weight:900}nav div{padding:12px 3px;border-radius:14px;cursor:pointer;transition:.18s}nav div:hover,nav div.on{background:rgba(242,201,76,.22)}
 .page{display:none}.page.active{display:block}.voice{width:128px;height:128px;border-radius:50%;font-size:46px;background:radial-gradient(circle,#39ff88,#0a7a3d);color:#fff;box-shadow:0 0 34px rgba(57,255,136,.75),0 0 0 0 rgba(57,255,136,.55)}.robot{font-size:74px;filter:drop-shadow(0 0 18px rgba(57,255,136,.8))}.office{color:#ffd978;font-weight:900}.recording{background:#ffcf4d;animation:pulse 1.1s infinite}@keyframes pulse{70%{box-shadow:0 0 0 24px rgba(242,201,76,0)}100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}}
 .wave{display:none;justify-content:center;align-items:center;gap:5px;height:44px}.wave.on{display:flex}.wave i{width:6px;height:14px;border-radius:99px;background:#ffd978;animation:wave .7s ease-in-out infinite alternate}.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}@keyframes wave{to{height:40px}}
 .output{border:1px solid rgba(255,215,120,.5);border-radius:16px;padding:14px;margin:10px 0;background:rgba(255,255,255,.06)}.output pre{white-space:pre-wrap;font-family:inherit;line-height:1.9;margin:8px 0}.output mark{background:#f2c94c;color:#171106;border-radius:4px;padding:0 3px}.item{border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:15px;margin:12px 0;background:rgba(0,0,0,.24)}.methods button{display:block;width:100%;text-align:right;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,215,120,.45)}.methods button.approved{background:rgba(45,140,80,.65)}audio{width:100%;margin-top:10px}.small{font-size:14px;color:#ffe9ad}.status{font-weight:850}
 body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
+
+/* chat-first merged desert/gold identity */
+body{background:radial-gradient(circle at 50% 8%,rgba(255,190,64,.55),transparent 34%),linear-gradient(180deg,#2b1608 0%,#6b3410 34%,#123d24 72%,#071a10 100%)}
+body:before{background:linear-gradient(180deg,rgba(20,10,2,.18),rgba(3,25,14,.58));backdrop-filter:blur(1px)}
+header,.card{background:linear-gradient(145deg,rgba(35,22,8,.62),rgba(5,35,20,.52));border-color:rgba(255,205,92,.72);box-shadow:0 18px 45px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18)}
+.logo{color:#ffd978;text-shadow:0 2px 14px rgba(255,170,0,.55)}
+.chat-shell{position:relative;padding:18px 58px 18px 14px;text-align:right;overflow:hidden}
+.chat-shell:before{content:"🐪  🌴";position:absolute;left:12px;top:8px;font-size:30px;opacity:.55}
+.hero{text-align:center}.crown{font-size:42px;line-height:1}.brand{font-size:clamp(38px,10vw,58px);font-weight:950;color:#ffd978;text-shadow:0 3px 0 #8a5a00,0 0 28px rgba(255,180,0,.65);line-height:1.05}
+.hero h1{font-size:clamp(24px,6vw,38px);margin:4px}.real-counters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.real-counters div{background:rgba(0,0,0,.34);border:1px solid rgba(255,215,120,.45);border-radius:16px;padding:9px 4px;text-align:center}.real-counters b{font-size:24px;color:#ffd978;display:block}.real-counters span{font-size:12px}
+.side-rail{position:absolute;top:150px;right:8px;width:44px;display:flex;flex-direction:column;gap:8px;z-index:3}.side-rail button{width:44px;height:44px;padding:0;margin:0;border-radius:15px;font-size:20px;background:rgba(0,0,0,.48);color:#fff;border:1px solid rgba(255,215,120,.65)}
+#chatLog{min-height:220px;max-height:46vh;overflow:auto;padding:8px 2px;scroll-behavior:smooth}.bubble{max-width:92%;padding:13px 15px;margin:10px 0;border-radius:20px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.me{margin-right:auto;background:linear-gradient(145deg,rgba(242,201,76,.92),rgba(184,124,20,.9));color:#1c1202;border-bottom-left-radius:6px}.bubble.ai{margin-left:auto;background:rgba(4,45,25,.72);border:1px solid rgba(57,255,136,.45);border-bottom-right-radius:6px}.bubble video,.bubble img,.bubble svg{width:100%;height:auto;border-radius:16px;margin-top:8px}.file-actions a{color:#ffd978;font-weight:900;margin:4px;display:inline-block}
+.composer{position:sticky;bottom:92px;z-index:4;display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:end;background:rgba(3,18,10,.82);border:1px solid rgba(255,215,120,.7);border-radius:24px;padding:10px;backdrop-filter:blur(18px)}
+.composer textarea{min-height:96px;max-height:180px;resize:vertical;margin:0;font-size:19px;line-height:1.7}.composer button{height:64px;margin:0;padding:6px}.send-btn{background:linear-gradient(145deg,#ffe08a,#d99a16)}#taskMic{width:64px;height:64px;font-size:28px;background:radial-gradient(circle,#39ff88,#087a3c);color:#fff;box-shadow:0 0 24px rgba(57,255,136,.75)}
+.wake-label{text-align:center;color:#8dffb0;font-weight:950;margin:6px}.tools-drawer{display:none;margin-top:12px}.tools-drawer.open{display:block}.variant-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+body.variant-b{background:radial-gradient(circle at 50% 5%,rgba(57,255,136,.42),transparent 36%),linear-gradient(180deg,#071a10,#0b3d22 48%,#2b1608)}
+body.variant-b .brand{color:#b9ffd0;text-shadow:0 0 28px rgba(57,255,136,.8)}body.variant-b .robot{font-size:96px}body.variant-b .chat-shell{padding-right:14px;padding-left:58px}body.variant-b .side-rail{right:auto;left:8px}
+@media(max-width:560px){.app{padding-left:8px;padding-right:8px}.chat-shell{padding-right:54px}.real-counters{grid-template-columns:repeat(2,1fr)}.composer{bottom:88px;grid-template-columns:56px 1fr 56px}.composer button,#taskMic{width:56px;height:56px}.bubble{max-width:96%}}
 </style>
-<div class="app"><header><div class="logo">👑🌿 نعناع <span class="pill" id="uiVersion">نسخة الواجهة 2026.12.21-3</span></div><button id="installBtn">📲 تثبيت التطبيق</button></header><p id="installMsg" class="small"></p>
-<section id="login" class="page active"><div class="card"><h1>دخول نعناع</h1><p id="loginHint">جارٍ التعرف على جهازك تلقائيًا… أول جهاز يثبت عليه نعناع هو القائد، دون كتابة بريد أو اسم.</p><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="deviceName" placeholder="اسم الجهاز، مثال: S22 Ultra القائد"><input id="inviteCode" placeholder="رمز دعوة الفريق داخل نعناع (إن وجد)"><button onclick="login()">دخول</button><p id="loginMsg"></p></div></section>
-<section id="home" class="page"><div class="card" style="text-align:center"><div class="robot" id="robotFace">🤖🌿</div><p id="robotMood" class="small">نعناع جاهز</p><button class="alt" onclick="toggleTheme()">🟡🟢 وضع ذهبي/أخضر</button><h1>مرحبًا أبو الحسن 👋</h1><p class="office">مكتب آفاق الإنجاز العقاري</p><p>كيف أستطيع مساعدتك اليوم؟</p><p id="status" class="status">جارٍ فحص الاتصال بالخادم…</p>
-<button id="taskMic" class="voice" onclick="toggleRecord('task')" aria-label="يا نعناع">🎙<br><span style="font-size:17px">يا نعناع</span></button><div id="taskWave" class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="taskRecStatus">اضغط الميكروفون لبدء مهمة صوتية، واضغطه مجددًا للإيقاف. الحد الأقصى 5 دقائق.</p>
-<textarea id="taskText" placeholder="تحدث مع نعناع مباشرة: صمم إعلانًا، افتح يوتيوب، مهامي، الأجهزة…"></textarea><button onclick="directChat()">تنفيذ مباشر</button><div id="directOut"></div><p id="taskMsg"></p></div>
-<div class="grid">
-<div class="card"><h2>📩 اترك رسالة</h2><div class="count" id="countMessages">—</div><p>رسالة في الوارد</p><button onclick="show('inbox')">ترك رسالة</button></div>
-<div class="card"><h2>✅ المهام</h2><div class="count" id="countTasks">—</div><p>مهمة محفوظة</p><button class="alt" onclick="show('tasks');loadTasks()">عرض المهام</button></div>
-<div class="card"><h2>🧠 التعلم</h2><div class="count" id="countLearning">—</div><p>معلومة محفوظة</p><button class="alt" onclick="show('learn');loadLearning()">فتح التعلم</button></div>
-<div class="card"><h2>📱 الأجهزة</h2><div class="count" id="countDevices">—</div><p>جهاز نشط</p><button class="alt" onclick="show('devices');loadDevices()">عرض الأجهزة</button></div>
-</div><div class="card"><h2>⚡ كل أدوات نعناع</h2>
-<button onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">🧠 النواة</button>
-<button onclick="show('phone');loadPhone();loadWaReplies()">📱 الجوال والصلاحيات</button>
-<button onclick="show('studio');loadStudio()">🎨 الاستوديو</button>
-<button onclick="show('code');loadCode()">💻 البرمجة</button>
-<button onclick="show('work');loadWork()">🧭 بيئة العمل</button>
-<button onclick="show('connectors');loadConnectors()">🔌 الموصلات</button>
-<button onclick="show('marketing');loadMarketing()">📣 فريق التسويق 20</button>
-<button onclick="show('connectors');loadConnectors();loadWatch()">▶️ تيك توك ويوتيوب</button>
-<button onclick="show('vault');loadVault()">🔐 المخزن</button>
-<button onclick="show('devices');loadDevices()">👥 الأجهزة والفريق</button></div>
-<div class="card"><h2>🧩 اختصارات الإضافات</h2><div id="extShortcuts"><p class="small">لا إضافات مثبتة بعد. الصق رابط إضافة GitHub في صفحة المخزن والإضافات وقل: ثبّت الإضافة.</p></div>
-<button class="alt" onclick="show('vault');loadVault()">المخزن والإضافات</button></div></section>
+<div class="app"><header><div class="logo">👑🌿 نعناع <span class="pill" id="uiVersion">نسخة الواجهة 2026.12.21-5</span></div><button id="installBtn">📲 تثبيت التطبيق</button></header><p id="installMsg" class="small"></p>
+<section id="login" class="page active"><div class="card"><h1>دخول نعناع</h1><p id="loginHint">جارٍ التعرف على جهازك تلقائيًا… أول جهاز يثبت عليه نعناع هو القائد، دون كتابة بريد أو اسم.</p><details><summary>دخول يدوي عند الحاجة فقط</summary><input id="email" type="email" placeholder="البريد الإلكتروني"><input id="deviceName" placeholder="اسم الجهاز، مثال: S22 Ultra القائد"><input id="inviteCode" placeholder="رمز دعوة الفريق داخل نعناع (إن وجد)"><button onclick="login()">دخول</button></details><p id="loginMsg"></p></div></section>
+<section id="home" class="page"><div class="card chat-shell">
+<div class="side-rail" id="sideRail" aria-label="اختصارات جانبية">
+<button title="الرئيسية" onclick="show('home')">🏠</button><button title="الوارد" onclick="show('inbox')">📩</button><button title="المهام" onclick="show('tasks');loadTasks()">✅</button><button title="الاستوديو" onclick="show('studio');loadStudio()">🎨</button>
+<button title="واتساب" onclick="openExternal('https://web.whatsapp.com/')">💬</button><button title="تيك توك" onclick="openExternal('https://www.tiktok.com/')">🎵</button><button title="يوتيوب" onclick="openExternal('https://www.youtube.com/')">▶️</button><button title="إنستغرام" onclick="openExternal('https://www.instagram.com/')">📷</button>
+<span id="customRail"></span><button title="إضافة تطبيق أو اختصار" onclick="addRailShortcut()">＋</button></div>
+<div class="hero"><div class="crown">👑🌿</div><div class="brand">نعناع</div><p class="office">وكيلك الذكي الشخصي · مكتب آفاق الإنجاز العقاري</p>
+<div class="robot" id="robotFace">🤖🌿</div><p id="robotMood" class="small">نعناع جاهز</p><h1>مرحبًا أبو الحسن 👋</h1><p>تحدث معي هنا، وسأنفذ على الخادم وأعيد النتيجة إلى هذه المحادثة.</p><p id="status" class="status">جارٍ فحص الاتصال بالخادم…</p>
+<div class="variant-row"><button class="alt" onclick="setVariant('a')">النسخة أ: ذهبية صحراوية</button><button class="alt" onclick="setVariant('b')">النسخة ب: روبوت أخضر</button><button class="alt" onclick="toggleTools()">🧰 كل الأدوات</button></div></div>
+<div id="toolsDrawer" class="tools-drawer"><h2>🧰 أدوات نعناع</h2><p class="small">اطلب من المحادثة أولًا؛ هذه الاختصارات للتحكم المباشر فقط.</p>
+<button onclick="show('brain');loadSystem();loadDrafts();loadSaved();loadDev();loadUpdates()">🧠 النواة</button><button onclick="show('phone');loadPhone();loadWaReplies()">📱 الجوال والصلاحيات</button><button onclick="show('studio');loadStudio()">🎨 الاستوديو</button><button onclick="show('code');loadCode()">💻 البرمجة</button><button onclick="show('work');loadWork()">🧭 بيئة العمل</button><button onclick="show('connectors');loadConnectors()">🔌 الموصلات والسوشيال</button><button onclick="show('marketing');loadMarketing()">📣 فريق التسويق</button><button onclick="show('vault');loadVault()">🔐 المخزن والإضافات</button><button onclick="show('devices');loadDevices()">👥 الأجهزة والفريق</button><div id="extShortcuts"></div></div>
+<div id="chatLog" aria-live="polite"></div><div id="taskWave" class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="taskRecStatus" class="wake-label">🎙 يا نعناع — اضغط الميكروفون للتسجيل حتى 5 دقائق، واضغطه مجددًا للإيقاف والحفظ والتنفيذ.</p>
+<div class="composer"><button id="taskMic" onclick="toggleRecord('task')" aria-label="يا نعناع، تسجيل صوتي">🎙</button><textarea id="taskText" placeholder="اكتب لنعناع هنا… مثال: صمم إعلان قهوة، أو اصنع فيديو عن المزارع، أو ما مهامي؟"></textarea><button class="send-btn" onclick="directChat()" aria-label="إرسال وتنفيذ">➤</button></div>
+<div class="real-counters"><div><b id="countMessages">—</b><span>رسائل حقيقية</span></div><div><b id="countTasks">—</b><span>مهام حقيقية</span></div><div><b id="countLearning">—</b><span>تعلم محفوظ</span></div><div><b id="countDevices">—</b><span>أجهزة نشطة</span></div></div><p id="taskMsg"></p></div></section>
 <section id="inbox" class="page"><div class="card"><h1>📩 اترك رسالة لنعناع</h1><textarea id="msgText" placeholder="اكتب الرسالة"></textarea>
 <button id="msgMic" onclick="toggleRecord('message')">🎙 بدء التسجيل الصوتي</button><button onclick="sendMessage()">إرسال الرسالة النصية</button>
 <div id="msgWave" class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="msgStatus">التسجيل حتى 5 دقائق، بزر بدء/إيقاف.</p></div>
@@ -195,7 +205,7 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <input id="webQ" placeholder="ابحث في الإنترنت…"><button onclick="webSearch()">ابحث بمصادر</button><div id="webResults"></div>
 <select id="directLang"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="bash">Bash / Termux</option></select>
 <textarea id="directCode" placeholder="اكتب كودًا مشروعًا هنا"></textarea>
-<button onclick="runDirectCode()">شغّل واختبر بموافقتي</button><pre id="directOut" style="white-space:pre-wrap"></pre>
+<button onclick="runDirectCode()">شغّل واختبر بموافقتي</button><pre id="directCodeOut" style="white-space:pre-wrap"></pre>
 <p class="small">أكواد مشروعة ودفاعية فقط؛ الضار مرفوض. التشغيل فعلي بحد وقت وإخراج.</p></div>
 <div class="card"><h2>🧭 معالج الإعداد الآمن والخادم الدائم</h2><div id="powerPlan">جارٍ التحميل…</div></div>
 <div class="card"><h2>➕ إضافة موصل مستقبلي</h2><input id="newConnId" placeholder="المعرف بالإنجليزية"><input id="newConnName" placeholder="الاسم">
@@ -338,7 +348,7 @@ async function loadDev(){let el=document.getElementById('devStatus');if(!el)retu
   d.tools.map(t=>'<div class="row"><span><b>'+esc(t.name)+'</b><br><span class="small">'+esc(t.why)+'<br>الترخيص: '+esc(t.license||'—')+'<br>المصدر: '+esc(t.source||'—')+(t.version?'<br>النسخة: '+esc(t.version):'')+'</span></span><span class="pill">'+esc(t.state)+'</span></div>').join('');
  h+='<h3>اقتراحات بانتظار موافقتك</h3>'+(d.proposals.length?d.proposals.map(x=>'<div class="item"><b>'+esc(x.name)+'</b> <span class="pill">'+esc(x.status)+'</span><p class="small">'+esc(x.why)+(x.result?' — '+esc(x.result):'')+'</p>'+
   (x.status==='proposed'?'<button onclick="devAct(\''+x.id+'\',\'approve_install\')">✅ أوافق على التثبيت</button><button class="danger" onclick="devAct(\''+x.id+'\',\'reject\')">رفض</button>':'')+'</div>').join(''):'لا اقتراحات بعد.');
- h+='<h3>سجل التطوير الذاتي</h3>'+(d.log.length?d.log.map(x=>'<div class="row"><span>'+esc(x.detail)+'</span><span class="small">'+new Date(x.created*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا سجل بعد.');
+ h+='<h3>سجل التطوير الذاتي</h3>'+((d.log=d.log.filter(x=>(x.detail||'').trim())).length?d.log.map(x=>'<div class="row"><span>'+esc(x.detail)+'</span><span class="small">'+new Date(x.created*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا سجل بعد.');
  el.innerHTML=h}catch(e){el.textContent='تعذر تحميل حالة الأدوات'}}
 async function devAct(id,action){let body={action,id};
  if(action==='approve_install'){if(!confirm('تثبيت هذه الأداة الآمنة الآن على هذا الجهاز؟'))return;body.confirm=true}
@@ -375,7 +385,26 @@ function recUi(on){
  taskWave.classList.toggle('on',on&&recTarget==='task');msgWave.classList.toggle('on',on&&recTarget==='message');
  taskMic.textContent=on&&recTarget==='task'?'⏹':'🎙';msgMic.textContent=on&&recTarget==='message'?'⏹ إيقاف التسجيل':'🎙 بدء التسجيل الصوتي';
 }
+let nativeRec=false,nativeTarget=null;
 async function toggleRecord(target){
+ if(window.NaanaaAndroid&&NaanaaAndroid.startRecording){
+  let label=target==='task'?taskRecStatus:msgStatus;
+  if(nativeRec){if(nativeTarget!==target)return;nativeRec=false;clearInterval(recTimer);recTarget=target;recUi(false);label.textContent='جارٍ حفظ التسجيل الأصلي…';
+   try{let r=JSON.parse(NaanaaAndroid.stopRecording());if(!r.ok)throw Error(r.error||'تعذر التسجيل');
+    let saved=await api('/api/messages',{method:'POST',body:JSON.stringify({kind:'audio',body:target==='task'?'مهمة صوتية':'',mime:r.mime,duration:r.duration,as_task:target==='task',audio_base64:r.audio_base64})});
+    if(target==='task'){show('home');addBubble('me','🎙 تسجيل صوتي ('+fmt(r.duration)+')',null,audioHtml(saved.id),false)}
+    label.textContent='حفظ التسجيل ويمكن سماعه في المحادثة والمهام والوارد.';
+    if(target==='task'&&saved.id){try{let tr=await api('/api/messages/'+encodeURIComponent(saved.id)+'/transcribe',{method:'POST',body:'{}'});
+      if(tr.transcript){taskText.value=tr.transcript;await directChat();label.textContent='نُفذ أمرك الصوتي مباشرة.'}
+      else{label.textContent='حفظ الصوت؛ النسخ الصوتي غير مرتبط بعد، فلم أدّع تنفيذ نص غير مسموع.';addBubble('ai','حفظت تسجيلك ويمكن سماعه أعلاه. النسخ الصوتي غير مرتبط بعد على الخادم، لذلك لم أنفذ أمرًا لم أقرأه.',null,'',false)}
+     }catch(e){label.textContent='حفظ الصوت؛ تعذر النسخ: '+e.message}}
+    loadStats();if(inboxToken)loadMessages();
+   }catch(e){label.textContent='تعذر حفظ التسجيل: '+e.message}return}
+  try{let r=JSON.parse(NaanaaAndroid.startRecording());if(!r.ok)throw Error(r.error||'تعذر فتح الميكروفون');
+   nativeRec=true;nativeTarget=target;recTarget=target;recStarted=Date.now();recUi(true);
+   recTimer=setInterval(()=>{let sec=Math.floor((Date.now()-recStarted)/1000);label.textContent='🔴 جارٍ التسجيل الأصلي '+fmt(sec)+' / 05:00 — اضغط مجددًا للإيقاف والحفظ.';if(sec>=300)toggleRecord(target)},250);
+  }catch(e){label.textContent='تعذر التسجيل: '+e.message+' — إن رفضت الميكروفون سابقًا فعّله من إعدادات التطبيق؛ لن أعيد طلب الصلاحيات كل مرة.'}
+  return}
  if(rec&&rec.state==='recording'){if(recTarget!==target)return;rec.stop();return}
  try{
   recStream=await navigator.mediaDevices.getUserMedia({audio:true});recTarget=target;recChunks=[];recDiscard=false;
@@ -385,7 +414,7 @@ async function toggleRecord(target){
    if(recDiscard||!blob.size){label.textContent='لم يحفظ التسجيل.';rec=null;return}
    label.textContent='جارٍ حفظ التسجيل ('+fmt(dur)+')…';
    try{let saved=await api('/api/messages',{method:'POST',body:JSON.stringify({kind:'audio',body:target==='task'?'مهمة صوتية':'',mime:blob.type,duration:dur,as_task:target==='task',audio_base64:await blob64(blob)})});
-    label.textContent=target==='task'?'حفظت الصوت، أفرّغه وأنفذ أمره مباشرة…':'وصل التسجيل إلى الوارد ويمكن سماعه بزر الاستماع.';
+    if(target==='task')addBubble('me','🎙 تسجيل صوتي ('+fmt(dur)+')',null,audioHtml(saved.id),false);label.textContent=target==='task'?'حفظت الصوت، أفرّغه وأنفذ أمره مباشرة…':'وصل التسجيل إلى الوارد ويمكن سماعه بزر الاستماع.';
     if(target==='task'&&saved.id){try{let tr=await api('/api/messages/'+encodeURIComponent(saved.id)+'/transcribe',{method:'POST',body:'{}'});
       if(tr.transcript){taskText.value=tr.transcript;await directChat();label.textContent='نُفذ أمرك الصوتي مباشرة.'}
       else label.textContent='حفظت الصوت في المهام والوارد؛ النسخ الصوتي غير مرتبط بعد فلم أنفذ نصًا مدّعى.';
@@ -416,12 +445,27 @@ async function addShortcut(){let d=await api('/api/devices/shortcuts',{method:'P
 async function deleteDevice(id){if(!confirm('طرد هذا الجهاز من نعناع؟'))return;await api('/api/devices/delete',{method:'POST',body:JSON.stringify({device_id:id,leader_token:localStorage.naanaa_leader||''})});loadDevices();loadStats()}
 
 let lastDirect='';
-async function directChat(confirm=false){let m=(taskText.value||chatText.value||lastDirect).trim();if(!m)return;lastDirect=m;directOut.innerHTML='<p>جارٍ التنفيذ…</p>';setRobot('نعناع ينفذ الآن…','🤖⚡');
- try{let d=await api('/api/chat',{method:'POST',body:JSON.stringify({message:m,direct:true,confirm})});
- directOut.innerHTML='<div class="item"><p style="white-space:pre-wrap">'+esc(d.reply)+'</p><p class="small">'+esc(d.honesty||'')+'</p>'
- +(d.needs_approval?'<button onclick="directChat(true)">✅ موافق ونفّذ</button>':'')
- +(d.shortcut?'<button class="alt" onclick="show(\''+d.shortcut.page+'\')">'+esc(d.shortcut.label)+'</button>':'')+'</div>';loadStats();setRobot(d.needs_approval?'بانتظار موافقتك':'تم التنفيذ',d.needs_approval?'🤖🤔':'🤖✅')}
- catch(e){setRobot('تعذر التنفيذ','🤖⚠️');directOut.textContent='تعذر: '+e.message}}
+function chatHistory(){try{return JSON.parse(localStorage.naanaa_chat||'[]')}catch(e){return[]}}
+function saveChat(x){localStorage.naanaa_chat=JSON.stringify(x.slice(-30))}
+function artifactHtml(a){if(!a)return'';let h='';if(a.svg)h+='<div>'+a.svg.replace('<svg ','<svg style="width:100%;height:auto;border-radius:16px" ')+'</div>';
+ let files=Object.entries(a).filter(([k,v])=>k.endsWith('_file')&&v);let seen=new Set();
+ if(a.preview_file)h+='<video controls src="/api/files/'+encodeURIComponent(a.preview_file)+'"></video>';
+ h+='<div class="file-actions">'+files.filter(([k,v])=>!seen.has(v)&&seen.add(v)).map(([k,v])=>'<a href="/api/files/'+encodeURIComponent(v)+'" download>⬇ '+esc(v)+'</a><button class="alt" onclick="shareFile(\''+esc(v)+'\')">مشاركة</button>').join('')+'</div>';return h}
+async function shareFile(name){let url=location.origin+'/api/files/'+encodeURIComponent(name);try{if(navigator.share)await navigator.share({title:name,url});else{await navigator.clipboard.writeText(url);alert('نسخ رابط الملف للمشاركة.')}}catch(e){}}
+function addBubble(who,text,artifact,extra='',persist=true){let d=document.createElement('div');d.className='bubble '+(who==='me'?'me':'ai');d.innerHTML='<div>'+esc(text||'')+'</div>'+artifactHtml(artifact)+extra;chatLog.appendChild(d);chatLog.scrollTop=chatLog.scrollHeight;
+ if(persist){let h=chatHistory();h.push({who,text,artifact:artifact?Object.fromEntries(Object.entries(artifact).filter(([k])=>k.endsWith('_file'))):null});saveChat(h)}return d}
+function restoreChat(){chatLog.innerHTML='';let h=chatHistory();if(!h.length){addBubble('ai','أهلًا أبو الحسن 🌿 اكتب أو سجل صوتك، وسأنفذ وأضع النتيجة والملفات هنا.',null,'',false);return}h.forEach(x=>addBubble(x.who,x.text,x.artifact,'',false))}
+function setVariant(v){document.body.classList.toggle('variant-b',v==='b');localStorage.naanaa_variant=v;addBubble('ai','اخترت النسخة '+(v==='b'?'ب: روبوت أخضر واختصارات يسار':'أ: ذهبية صحراوية واختصارات يمين')+'. المحادثة والنتائج تعمل في النسختين.',null,'',false)}
+function toggleTools(){toolsDrawer.classList.toggle('open')}
+function openExternal(u){window.open(u,'_blank')}
+function renderRail(){let a=[];try{a=JSON.parse(localStorage.naanaa_rail||'[]')}catch(e){}customRail.innerHTML=a.map((x,i)=>'<button title="'+esc(x.label)+'" onclick="openExternal(\''+esc(x.url)+'\')">🔗</button>').join('')}
+function addRailShortcut(){let label=prompt('اسم التطبيق أو الاختصار');if(!label)return;let url=prompt('رابط https://');if(!url||!/^https:\/\//.test(url)){alert('أدخل رابطًا يبدأ بـ https://');return}let a=[];try{a=JSON.parse(localStorage.naanaa_rail||'[]')}catch(e){}a.push({label,url});localStorage.naanaa_rail=JSON.stringify(a);renderRail();addBubble('ai','أضفت اختصار «'+label+'» إلى الشريط الجانبي.',null,'',false)}
+async function directChat(confirm=false){let m=(confirm?lastDirect:(taskText.value||chatText.value)).trim();if(!m)return;lastDirect=m;if(!confirm){addBubble('me',m);taskText.value='';if(window.chatText)chatText.value=''}
+ let wait=addBubble('ai','جارٍ التنفيذ على الخادم…',null,'',false);setRobot('نعناع ينفذ الآن…','🤖⚡');
+ try{let d=await api('/api/chat',{method:'POST',body:JSON.stringify({message:m,direct:true,confirm})});wait.remove();
+  let extra=(d.honesty?'<p class="small">'+esc(d.honesty)+'</p>':'')+(d.needs_approval?'<button onclick="directChat(true)">✅ موافق ونفّذ</button>':'')+(d.shortcut?'<button class="alt" onclick="show(\''+d.shortcut.page+'\')">'+esc(d.shortcut.label)+'</button>':'');
+  addBubble('ai',d.reply||'تم التنفيذ.',d.artifact,extra);loadStats();setRobot(d.needs_approval?'بانتظار موافقتك':'تم التنفيذ',d.needs_approval?'🤖🤔':'🤖✅')}
+ catch(e){wait.remove();setRobot('تعذر التنفيذ','🤖⚠️');addBubble('ai','تعذر التنفيذ: '+e.message,null,'',false)}}
 async function sendChat(){chatText.value=chatText.value;taskText.value=chatText.value;show('home');directChat()}
 function statusRow(name,state,comp){return '<div class="row"><span><b>'+esc(name)+'</b><br><span class="small">'+esc(state)+'</span></span><button class="alt" onclick="testComp(\''+comp+'\',this)">اختبار</button></div>'}
 async function loadSystem(){try{let d=await api('/api/system/status');let h='';
@@ -478,7 +522,7 @@ async function loadPhone(){try{let d=await api('/api/phone/status');
  phoneStatus.innerHTML='<p>'+esc(d.phone.state)+'</p><p class="small">'+esc(d.phone.honesty)+'</p>'+
   d.phone.capabilities.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b>'+(x.sensitive?' 🔒':'')+'<br><span class="small">'+esc(x.why)+'<br>الصلاحية: '+esc(x.permission)+'<br>'+esc(x.state)+'</span></span><button class="alt" onclick="testPhone(\''+x.id+'\',this)">اختبار</button></div>').join('')+
   '<h3>حالة كل الأدوات والربط</h3><p class="small">نواة الذكاء والأدوات التخصصية والسوشيال وواتساب والجسر في صفحة «النواة» بحالة حقيقية وزر اختبار لكل واحد.</p>';
- a11yLog.innerHTML=''+(d.log.length?d.log.map(x=>'<div class="row"><span>'+(x.ok?'✅':'⏳')+' '+esc(x.action)+' — '+esc(x.detail)+'</span><span class="small">'+new Date(x.created*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا إجراءات بعد.')+
+ a11yLog.innerHTML=''+((d.log=d.log.filter(x=>(x.detail||'').trim())).length?d.log.map(x=>'<div class="row"><span>'+(x.ok?'✅':'⏳')+' '+esc(x.action)+' — '+esc(x.detail)+'</span><span class="small">'+new Date(x.created*1000).toLocaleString('ar-SA')+'</span></div>').join(''):'لا إجراءات بعد.')+
   (d.actions.length?'<h3>إجراءات الشاشة</h3>'+d.actions.map(x=>'<div class="row"><span>'+esc(x.op)+' '+esc(x.text||'')+(x.screen_text?'<br><span class="small">'+esc(x.screen_text.slice(0,300))+'</span>':'')+'</span><span class="pill">'+esc(x.status)+'</span></div>').join(''):'');
 }catch(e){phoneStatus.textContent='تعذر تحميل حالة الجوال: '+e.message}}
 async function testPhone(cap,btn){btn.disabled=true;btn.textContent='جارٍ الفحص…';
@@ -692,7 +736,7 @@ watchFrame.innerHTML=d.embed_url?'<iframe src="'+d.embed_url+'" style="width:100
 
 
 async function webSearch(){webResults.textContent='جارٍ البحث…';try{let d=await api('/api/search',{method:'POST',body:JSON.stringify({q:webQ.value})});webResults.innerHTML=d.ok?d.results.map(x=>'<div class="row"><span><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a><br><span class="small">'+esc(x.source)+' · '+esc(x.snippet)+'</span></span></div>').join('')+'<p class="small">'+esc(d.honesty)+'</p>':esc(d.detail)}catch(e){webResults.textContent=e.message}}
-async function runDirectCode(){directOut.textContent='جارٍ التشغيل…';try{let d=await api('/api/code/run-direct',{method:'POST',body:JSON.stringify({language:directLang.value,code:directCode.value,confirm:true})});directOut.textContent=(d.ok?'✅ نجح':'⚠️ لم ينجح')+'\n'+(d.stdout||'')+(d.stderr||d.detail||'')}catch(e){directOut.textContent=e.message}}
+async function runDirectCode(){directCodeOut.textContent='جارٍ التشغيل…';try{let d=await api('/api/code/run-direct',{method:'POST',body:JSON.stringify({language:directLang.value,code:directCode.value,confirm:true})});codeOut.textContent=(d.ok?'✅ نجح':'⚠️ لم ينجح')+'\n'+(d.stdout||'')+(d.stderr||d.detail||'')}catch(e){directCodeOut.textContent=e.message}}
 async function loadPower(){try{let d=await api('/api/power/status');powerPlan.innerHTML='<p class="small">'+d.setup.secure_input.map(esc).join('<br>')+'</p>'+d.setup.items.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.state)+'<br><span class="small">'+x.steps.map(esc).join(' ← ')+(x.url?' · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">الموقع الرسمي</a>':'')+'</span></span><span class="pill">'+(x.configured?'مهيأ':'ينتظرك')+'</span></div>').join('')+'<h3>خادم دائم / نفق HTTPS</h3>'+d.hosting.options.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.cost)+'<br><span class="small">'+esc(x.best_for)+' | يحتاج: '+esc(x.needs)+'<br>'+x.steps.map(esc).join(' ← ')+'</span></span></div>').join('')+'<h3>دعوة أجهزة وفريق</h3><p class="small">'+d.invite.steps.map(esc).join('<br>')+'<br>'+esc(d.invite.honesty)+'</p><p class="small">'+esc(d.termux.detail)+'</p>'}catch(e){powerPlan.textContent=e.message}}
 async function loadConnectors(){loadPower();try{let d=await api('/api/connectors');
 loadWatch();connList.innerHTML=d.connectors.map(x=>'<div class="row"><span><b>'+esc(x.name)+'</b> · '+esc(x.category)+'<br><span class="small">'+esc(x.state)+' | '+esc(x.limits)+' | '+esc(x.license)+(x.env.length?' | '+esc(x.env.join('، ')):'')+'</span></span><button class="alt" onclick="testConnector(\''+x.id+'\',this)">اختبار</button></div>').join('');
@@ -753,4 +797,6 @@ async function completePushSubscribe(){try{
 }catch(e){connToolsOut.textContent='تعذر اشتراك Push: '+e.message}}
 async function completePushSend(){completePost('/api/complete/push-send',{title:'نعناع 🌿',body:'إشعار Push تجريبي من خادم نعناع',url:'/',confirm:true},connToolsOut)}
 loadToolbox();
+
+try{setVariant(localStorage.naanaa_variant||'a');renderRail();restoreChat();taskText.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();directChat()}})}catch(e){}
 </script></html>

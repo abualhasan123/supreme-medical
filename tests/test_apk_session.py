@@ -5,7 +5,7 @@ class ApkSessionTest(unittest.TestCase):
     def test_persistent_session_and_arabic_relogin(self):
         html=(ROOT/"app/static/index.html").read_text(encoding="utf-8")
         for s in ["NaanaaAndroid","getSession","saveSession","persistSession","autoRelogin",
-                  "انتهت جلسة الدخول","naanaa_email","2026.12.21-3"]:
+                  "انتهت جلسة الدخول","naanaa_email","2026.12.21-5"]:
             self.assertIn(s,html)
         self.assertNotIn("الإشعارات غير مدعومة في هذا المتصفح",html)
     def test_native_notifications_no_longpress_dialog(self):
@@ -14,10 +14,10 @@ class ApkSessionTest(unittest.TestCase):
             self.assertIn(s,kt)
         self.assertNotIn("setOnLongClickListener",kt)
         man=(ROOT/"android-main/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
-        self.assertIn('versionCode="2"',man)
+        self.assertIn('versionCode="3"',man)
     def test_server_arabic_unauthorized(self):
         srv=(ROOT/"app/server.py").read_text(encoding="utf-8")
-        self.assertIn('UI_VERSION = "2026.12.21-3"',srv)
+        self.assertIn('UI_VERSION = "2026.12.21-5"',srv)
         self.assertIn("انتهت جلسة الدخول",srv)
 if __name__=="__main__": unittest.main()
 
@@ -50,3 +50,24 @@ class DeviceAutoLoginTest(unittest.TestCase):
             self.assertEqual(st,200); self.assertTrue(d["leader"])
         finally:
             proc.terminate()
+
+class PermissionsOnceCloud(unittest.TestCase):
+    def test_permissions_asked_once_and_cloud_package(self):
+        kt=(ROOT/"android-main/app/src/main/java/com/naanaa/app/MainActivity.kt").read_text()
+        self.assertIn("permissions_asked_once",kt)
+        self.assertNotIn("requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 8)",kt)
+        fly=(ROOT/"cloud/fly.toml").read_text()
+        self.assertIn('auto_stop_machines = "off"',fly)
+        self.assertIn("naanaa_data",fly)
+        self.assertTrue((ROOT/"cloud/Dockerfile").exists())
+
+class ChatFirstTest(unittest.TestCase):
+    def test_chat_first_variants_rail_native_recording(self):
+        html=(ROOT/"app/static/index.html").read_text(encoding="utf-8")
+        for x in ["chatLog","composer","side-rail","addRailShortcut","النسخة أ: ذهبية صحراوية","النسخة ب: روبوت أخضر","يا نعناع","shareFile","artifactHtml","NaanaaAndroid.startRecording","restoreChat"]:
+            self.assertIn(x,html)
+        self.assertEqual(html.count('id="directOut"'),0)
+        import re; ids=re.findall(r'id="([^"]+)"',html); self.assertEqual(len(ids),len(set(ids)))
+        kt=(ROOT/"android-main/app/src/main/java/com/naanaa/app/MainActivity.kt").read_text(encoding="utf-8")
+        for x in ["MediaRecorder","startRecording","stopRecording","audio/mp4","300000"]:
+            self.assertIn(x,kt)

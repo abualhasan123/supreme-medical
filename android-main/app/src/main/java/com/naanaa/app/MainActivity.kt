@@ -15,6 +15,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.media.MediaRecorder
+import android.util.Base64
+import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
 import android.view.Gravity
@@ -46,6 +49,10 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var errorBox: LinearLayout
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var recorder: MediaRecorder? = null
+    private var recordFile: File? = null
+    private var recordStarted: Long = 0
+    private fun stopRecorderQuietly() { try { recorder?.reset() } catch (_: Exception) {}; try { recorder?.release() } catch (_: Exception) {}; recorder = null }
     private val prefs by lazy { getSharedPreferences("naanaa", MODE_PRIVATE) }
     private val defaultUrl = "http://127.0.0.1:8765"
     private fun serverUrl() = prefs.getString("server_url", defaultUrl) ?: defaultUrl
@@ -78,12 +85,39 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
                 "مفعّلة" else "لم تُمنح بعد من أندرويد"
         @JavascriptInterface fun notify(title: String, body: String) { runOnUiThread { showNativeNotification(title, body) } }
+        /** تسجيل أصلي داخل APK، لا يعتمد على MediaRecorder داخل WebView. */
+        @JavascriptInterface fun startRecording(): String {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                return "{\"ok\":false,\"error\":\"إذن الميكروفون غير ممنوح؛ فعّله من إعدادات التطبيق\"}"
+            return try {
+                stopRecorderQuietly()
+                val f = File(cacheDir, "naanaa-voice.m4a"); if (f.exists()) f.delete()
+                val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this@MainActivity) else @Suppress("DEPRECATION") MediaRecorder()
+                r.setAudioSource(MediaRecorder.AudioSource.MIC)
+                r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                r.setAudioEncodingBitRate(64000); r.setAudioSamplingRate(44100)
+                r.setMaxDuration(300000); r.setOutputFile(f.absolutePath); r.prepare(); r.start()
+                recorder = r; recordFile = f; recordStarted = System.currentTimeMillis()
+                "{\"ok\":true}"
+            } catch (e: Exception) { stopRecorderQuietly(); "{\"ok\":false,\"error\":\"تعذر بدء الميكروفون: " + (e.message ?: "") + "\"}" }
+        }
+        @JavascriptInterface fun stopRecording(): String {
+            val f = recordFile ?: return "{\"ok\":false,\"error\":\"لا تسجيل جارٍ\"}"
+            val dur = ((System.currentTimeMillis() - recordStarted) / 1000).toInt().coerceAtLeast(1)
+            return try {
+                recorder?.stop(); stopRecorderQuietly()
+                if (!f.exists() || f.length() == 0L) return "{\"ok\":false,\"error\":\"التسجيل فارغ، حاول مجددًا\"}"
+                val b64 = Base64.encodeToString(f.readBytes(), Base64.NO_WRAP); f.delete()
+                "{\"ok\":true,\"duration\":" + dur + ",\"mime\":\"audio/mp4\",\"audio_base64\":\"" + b64 + "\"}"
+            } catch (e: Exception) { stopRecorderQuietly(); "{\"ok\":false,\"error\":\"تعذر إيقاف التسجيل، سجل ثانية على الأقل\"} " }
+        }
     }
 
     private fun showNativeNotification(title: String, body: String) {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 8)
-            Toast.makeText(this, "امنح إذن الإشعارات ثم اضغط الزر مجددًا", Toast.LENGTH_LONG).show()
+            // الصلاحيات تُطلب مرة واحدة عند أول تثبيت وتحفظ؛ لا إعادة طلب عند كل ضغط.
+            Toast.makeText(this, "إذن الإشعارات غير ممنوح؛ فعّله من إعدادات التطبيق إن أردته", Toast.LENGTH_LONG).show()
             return
         }
         val nm = getSystemService(NotificationManager::class.java)
@@ -228,12 +262,23 @@ class MainActivity : Activity() {
     }
 
     private fun requestCorePermissions() {
+        // تُطلب كل الصلاحيات مرة واحدة فقط عند أول تثبيت، ويحفظ أن الطلب تم
+        // سواء منحها أبو الحسن أو رفض بعضها، فلا تظهر طلبات جديدة عند كل فتح/تحديث.
+        if (prefs.getBoolean("permissions_asked_once", false)) return
         val wanted = mutableListOf(
             Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.CAMERA
+            Manifest.permission.CAMERA,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
         )
-        if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) {
+            wanted.add(Manifest.permission.POST_NOTIFICATIONS)
+            wanted.add(Manifest.permission.READ_MEDIA_IMAGES)
+            wanted.add(Manifest.permission.READ_MEDIA_VIDEO)
+            wanted.add(Manifest.permission.READ_MEDIA_AUDIO)
+        }
         val missing = wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        prefs.edit().putBoolean("permissions_asked_once", true).apply()
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 7)
     }
 
@@ -261,6 +306,7 @@ class MainActivity : Activity() {
     override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
 
     override fun onDestroy() {
+        stopRecorderQuietly()
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }

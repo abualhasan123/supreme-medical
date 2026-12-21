@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.naanaa.app" android:versionCode="2" android:versionName="1.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.naanaa.app" android:versionCode="3" android:versionName="1.2">
     <!-- تطبيق نعناع الرئيسي APK: يفتح واجهة نعناع الحديثة من خادمه المحلي.
          كل صلاحية يمنحها أبو الحسن صراحة من أندرويد؛ لا صلاحية تعمل قبل منحها. -->
     <uses-permission android:name="android.permission.INTERNET" />

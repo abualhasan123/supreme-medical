@@ -26,7 +26,7 @@ INBOX_CODE = os.environ.get("NAANAA_INBOX_CODE", "")
 MAX_BODY = 24 * 1024 * 1024
 
 
-UI_VERSION = "2026.12.21-3"
+UI_VERSION = "2026.12.21-5"
 def _png_icon(size):
     """Deterministic PNG icon (stdlib only): dark-green field, gold ring, mint leaf.
     Generated in code because binary assets cannot ride the GitHub snapshot push;
@@ -86,8 +86,10 @@ def remember(c, body, device="agent"):
               (str(uuid.uuid4()),body,device,now(),now()))
 
 def devlog(c, kind, detail):
+    detail=str(detail or "").strip()
+    if not detail: return
     c.execute("INSERT INTO dev_log(id,kind,detail,created) VALUES(?,?,?,?)",
-              (str(uuid.uuid4()),kind,str(detail)[:2000],now()))
+              (str(uuid.uuid4()),kind,detail[:2000],now()))
 
 def phone_log(c, action, detail, ok):
     c.execute("INSERT INTO phone_log(id,action,detail,ok,created) VALUES(?,?,?,?,?)",
@@ -252,24 +254,14 @@ def direct_chat(c,dev,msg,confirm):
             res=power_tools.run_code_direct(DATA,lang,m.group(2),confirm=confirm)
             if res.get("needs_confirm"): return out(res["detail"]+" اضغط «موافق ونفّذ».","code","البرمجة",True)
             return out(("✅ نجح التشغيل\n" if res.get("ok") else "تعذر/فشل التشغيل\n")+str(res.get("stdout") or "")+str(res.get("stderr") or res.get("detail") or ""),"code","البرمجة")
-    sensitive_words=("انشر","أرسل واتساب","ادفع","احذف","اطرد","موقعي","كاميرا","اتصل","رسالة sms")
-    # phone commands first
-    parsed=phone.parse_command(t)
-    if parsed:
-        res=run_phone_command(c,t,confirm); c.commit()
-        if res.get("error")=="approval_required":
-            return out("هذا أمر حساس: "+res.get("detail","")+" اضغط «موافق ونفّذ» في الدردشة.","phone","الجوال",True)
-        return out(("✅ نُفذ: " if res.get("ok") else "تعذر: ")+str(res.get("detail") or res.get("error") or res),"phone","الجوال")
-    if low.startswith(("نسّق ","نسق ","استخدم كل الأدوات","دائما معك","دائمًا معك")):
-        goal=t.split(":",1)[-1].strip() or t
-        res=toolbox.orchestrate(DATA,goal)
-        return out(res["final"],"brain","منسّق الأدوات")
-    if any(w in low for w in ("تصميم","صمم","إعلان")):
-        res=studio.make_design({"title":t[:80],"subtitle":"مكتب آفاق الإنجاز العقاري","footer":"🌿 بصمة نعناع"},UPLOADS)
-        return out("✅ صممت لك مباشرة. "+str(res.get("detail") or res.get("file") or ""),"studio","الاستوديو")
-    if any(w in low for w in ("فيديو","ريلز","مونتاج")):
-        res=studio.make_video({"topic":t,"orientation":"vertical","seconds":60,"music":True},UPLOADS)
-        return out("✅ جهزت الفيديو/المعاينة مباشرة. "+str(res.get("detail") or res.get("file") or ""),"studio","الاستوديو")
+    if any(w in low for w in ("تصميم","صمم","إعلان","اعلان")):
+        title=re.sub(r"^(نسّق|نسق|استخدم كل الأدوات)[:： ]*","",t)
+        title=re.sub(r"^(صمم|صمّم|اعمل|أنشئ|انشئ)\s+(لي\s+)?(تصميم\s+)?(إعلان|اعلان)?\s*","",title).strip() or t
+        if "قهوة" in title and len(title)>24: title="إعلان قهوة"
+        res=studio.make_design({"title":title[:80],"subtitle":"تصميم محلي من نعناع","footer":"🌿 بصمة نعناع"},UPLOADS)
+        r=res.get("result") or {}
+        o=out("✅ صممت الإعلان فعليًا محليًا، وهذه النتيجة أمامك في المحادثة. "+str(res.get("honesty") or ""),"studio","الاستوديو")
+        o["artifact"]=r; return o
     if low.startswith(("تذكر","احفظ معلومة","تعلم")):
         body=t.split(":",1)[-1].strip() or t
         remember(c,body,dev["id"]); c.commit()
@@ -284,6 +276,13 @@ def direct_chat(c,dev,msg,confirm):
     if any(w in low for w in ("مسودة","منشور")):
         did=str(uuid.uuid4()); c.execute("INSERT INTO drafts VALUES(?,?,?,?,?,?,?,?)",(did,"tiktok",t[:80],t,"","draft",now(),now())); c.commit()
         return out("✅ حفظت مسودة سوشيال، ولا نشر دون موافقتك.","brain","المسودات")
+    if any(w in low for w in ("فيديو","مقطع","ريلز","مونتاج")):
+        topic=re.sub(r"^(اصنع|اعمل|أنشئ|انشئ|جهز|صمم)\s+(لي\s+)?(فيديو|مقطع|ريلز)\s*(قصير\s*)?(عن\s+)?","",t).strip() or t
+        res=studio.make_video({"topic":topic[:120],"title":topic[:80],"orientation":"vertical"},UPLOADS)
+        r=res.get("result") or {}
+        o=out("✅ جهزت الفيديو محليًا، وهذه المعاينة والملفات أمامك في المحادثة. "+str(res.get("honesty") or ""),"studio","الاستوديو")
+        o["artifact"]=r; return o
+    sensitive_words=("ادفع","حوّل مال","حول مال","احذف نهائي","انشر الآن","أرسل للعميل","وقع العقد")
     if any(w in low for w in sensitive_words) and not confirm:
         return out("هذه خطوة حساسة، لم أنفذها بعد. اضغط «موافق ونفّذ» إن أردتها.",None,None,True)
     # default: create analyzed task with 5 outputs, ready in chat/tasks
@@ -431,7 +430,7 @@ class H(BaseHTTPRequestHandler):
         if p=="/api/dev/status":
             return self.send_json({"tools":core.tool_needs_status(),
                 "proposals":[dict(r) for r in c.execute("SELECT * FROM tool_proposals ORDER BY created DESC")],
-                "log":[dict(r) for r in c.execute("SELECT * FROM dev_log ORDER BY created DESC LIMIT 50")],
+                "log":[dict(r) for r in c.execute("SELECT * FROM dev_log WHERE TRIM(COALESCE(detail,''))<>'' ORDER BY created DESC LIMIT 50")],
                 "honesty":"حزم مفتوحة المصدر من قائمة ثابتة، بحالة وترخيص ومصدر حقيقي. التثبيت الكامل والتحديث الأسبوعي تلقائي بعد موافقتك، والاختياري فشله لا يكسر نعناع."})
         if p=="/api/studio/status":
             return self.send_json({"templates":studio.DESIGN_TEMPLATES,"sizes":list(studio.SIZES),**studio.studio_status()})

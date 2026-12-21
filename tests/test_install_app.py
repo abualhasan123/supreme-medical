@@ -24,7 +24,7 @@ class InstallAppTest(unittest.TestCase):
         html = (ROOT/"app/static/index.html").read_text(encoding="utf-8")
         self.assertIn("نسخة الواجهة", html); self.assertIn("controllerchange", html)
         sw = (ROOT/"app/static/sw.js").read_text(encoding="utf-8")
-        self.assertIn("naanaa-v4-", sw)
+        self.assertIn("naanaa-v6-", sw)
         import importlib.util, sys
         sys.path.insert(0, str(ROOT/"app"))
         spec = importlib.util.spec_from_file_location("naanaa_server_icons", ROOT/"app/server.py")
