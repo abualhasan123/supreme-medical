@@ -861,6 +861,7 @@ class H(BaseHTTPRequestHandler):
             elif act=="compress": out=toolbox.context_compress(data.get("text",""))
             elif act=="marketing-system": out=toolbox.marketing_system(data.get("topic",""),data.get("platform","تيك توك"),data.get("audience",""))
             elif act=="blender": out=toolbox.blender_scene(DATA,data.get("prompt",""),data.get("shape","cube"),data.get("color","green"),bool(data.get("animate",True)))
+            elif act=="reel-team": out=toolbox.reel_team(data.get("topic",""),data.get("platform","تيك توك"))
             elif act=="companion": out=toolbox.companion_profile(DATA,data.get("action","get"),data.get("instructions"))
             else: out={"ok":False,"error":"not_found"}
             devlog(c,"toolbox:"+act,str(data.get("goal") or data.get("task") or "")[:120]); c.commit()
