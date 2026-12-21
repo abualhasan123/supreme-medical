@@ -6,7 +6,8 @@ faster-whisper، Pillow، FFmpeg، موسيقى إجرائية)، والنماذ
 (Gemma/Qwen عبر Ollama، FLUX/Wan/ACE-Step عبر ComfyUI) محوّلات
 رسمية تُفعَّل على Windows/جهاز بذاكرة أو GPU مناسب دون ادعاء تشغيلها هنا.
 """
-import hashlib, json, math, os, shutil, struct, subprocess, sys, time, urllib.request, wave
+import hashlib, json
+import animation, math, os, shutil, struct, subprocess, sys, time, urllib.request, wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -166,6 +167,8 @@ def generate(data_dir,kind,prompt="",**kw):
     if kind in ("image","design","صورة","تصميم"): return make_image(data_dir,prompt)
     if kind in ("music","موسيقى"): return make_music(data_dir,prompt,kw.get("seconds",12))
     if kind in ("video","فيديو"): return make_video(data_dir,prompt,kw.get("seconds",6))
+    if kind in ("animation","anime","أنيميشن","رسوم"): return animation.render_scene(data_dir,kw.get("scenes"),kw.get("seconds",6),kw.get("fps",24),kw.get("audio_path"))
+    if kind in ("animation-tools","أدوات الأنيميشن"): return animation.status()
     if kind in ("voice","tts","صوت"): return speak_ar(data_dir,prompt)
     if kind in ("transcribe","stt","نسخ"): return transcribe(data_dir,kw.get("audio_path",""),kw.get("model","tiny"))
     if kind in ("text","code","نص","برمجة"): return ollama_generate(prompt,kw.get("model"))

@@ -7,7 +7,7 @@
 لا تُدّعى متصلة قبل تسجيل أبو الحسن بنفسه، وبعضها مقيد جغرافيًا/تجريبي.
 """
 import csv, hashlib, io, json, os, re, shutil, time, urllib.request, uuid
-import generation
+import generation, animation
 from pathlib import Path
 
 SECTIONS = {"brain":"🧠 النواة","studio":"🎨 الاستوديو","code":"💻 البرمجة",
@@ -82,7 +82,7 @@ LOCAL = [
 ]
 
 def catalog():
-    tools = LOCAL + generation.REGISTRY + GOOGLE15 + OPEN_SOURCE5
+    tools = LOCAL + generation.REGISTRY + animation.REGISTRY + GOOGLE15 + OPEN_SOURCE5
     for t in tools: t["section_label"] = SECTIONS[t["section"]]
     return {"tools": tools, "sections": SECTIONS,
             "counts": {"local_working": len(LOCAL), "google_shortcuts": len(GOOGLE15), "open_source_shortcuts": len(OPEN_SOURCE5)},
@@ -217,7 +217,7 @@ KEYWORDS = {
  "colab":["تحليل بيانات","python","تجربة"],"gemma-ollama":["gemma","جوجل محلي","نموذج مجاني","برمجة محلية"],"piper-ar":["صوت عربي","تعليق صوتي","tts"],"faster-whisper":["نسخ صوتي","تفريغ","whisper"],"flux-comfyui":["توليد صورة","flux","comfyui"],"wan-video":["توليد فيديو","wan"],"ace-step":["توليد موسيقى","أغنية","ace-step"],"ffmpeg-pillow":["مونتاج","تصميم فوري","فيديو فوري"],"ai-studio":["نموذج أولي","gemini api"],
 }
 def suggest_tools(task):
-    t = str(task or "").lower(); by_id = {x["id"]:x for x in LOCAL+generation.REGISTRY+GOOGLE15+OPEN_SOURCE5}
+    t = str(task or "").lower(); by_id = {x["id"]:x for x in LOCAL+generation.REGISTRY+animation.REGISTRY+GOOGLE15+OPEN_SOURCE5}
     hits = []
     for id_, words in KEYWORDS.items():
         score = sum(1 for w in words if w in t)
