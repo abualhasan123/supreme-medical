@@ -40,8 +40,13 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <div id="msgWave" class="wave"><i></i><i></i><i></i><i></i><i></i></div><p id="msgStatus">التسجيل حتى 5 دقائق، بزر بدء/إيقاف.</p></div>
 <div class="card"><h1>📥 صندوق الوارد</h1><input id="inboxCode" type="password" inputmode="numeric" placeholder="رمز الوارد"><button onclick="unlockInbox()">فتح الوارد</button><p id="inboxMsg"></p><div id="messages"></div></div></section>
 <section id="tasks" class="page"><div class="card"><h1>المهام</h1><p class="small">التحليل أولي محلي. اعتماد طريقة ينقل الحالة إلى قيد التنفيذ/بانتظار ربط المنفذ، ولا يعني أن نموذجًا خارجيًا نفذها.</p><div id="taskList">لا بيانات بعد.</div></div></section>
-<section id="learn" class="page"><div class="card"><h1>مساحة التعلم</h1><textarea id="learnText" placeholder="مثال رد أو تصحيح أو معلومة معتمدة"></textarea><button onclick="addLearning()">حفظ ومزامنة</button><p id="learnMsg"></p><div id="learnList"></div></div></section>
-<section id="brain" class="page">
+<section id="learn" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="learn">جارٍ تحميل الأدوات…</div></div><div class="card"><h1>مساحة التعلم</h1><textarea id="learnText" placeholder="مثال رد أو تصحيح أو معلومة معتمدة"></textarea><button onclick="addLearning()">حفظ ومزامنة</button><p id="learnMsg"></p><div id="learnList"></div></div></section>
+<section id="brain" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="brain">جارٍ تحميل الأدوات…</div></div>
+<div class="card"><h2>🎯 منسّق نعناع — واجهة واحدة لكل الأدوات</h2><p class="small">اكتب الهدف، ونعناع يختار الأدوات وينسقها وينفذ المحلي ويجمع نتيجة نهائية واحدة. الخارجي اختصار رسمي بموافقتك.</p>
+<textarea id="orchGoal" placeholder="مثال: صمم إعلانًا وافحص كود المشروع وذكّرني بما حفظته"></textarea>
+<button onclick="runOrchestrate()">نسّق ونفّذ المحلي</button><div id="orchOut"></div>
+<h3>دائمًا معك</h3><textarea id="companionIns" placeholder="تعليماتك المخصصة الدائمة لنعناع"></textarea>
+<button class="alt" onclick="saveCompanion()">حفظ التعليمات</button><button class="alt" onclick="loadCompanion()">عرض ملخص الذاكرة</button><div id="companionOut"></div></div>
 <div class="card"><h1>🧠 نواة نعناع</h1><p class="small">نسخة قريبة من نعناع المساعد في الأسلوب والفهم، ليست نفس النموذج. جرّب المحادثة: إن لم يرتبط نموذج بعد سيرد الوضع المحلي بصدق ويجهز الطرق.</p>
 <textarea id="chatText" placeholder="اكتب لنعناع: مهمة، سؤال، تصميم، تحليل…"></textarea><button onclick="sendChat()">إرسال للنواة</button><div id="chatOut"></div></div>
 <div class="card"><h2>حالة الربط الحقيقية</h2><p class="small">كل زر اختبار يفحص فعليًا دون نشر أو إرسال أو شراء.</p><div id="systemStatus">جارٍ التحميل…</div><button class="alt" onclick="loadSystem()">تحديث الحالة</button></div>
@@ -78,7 +83,7 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <div id="waReplies">جارٍ التحميل…</div><button class="alt" onclick="loadWaReplies()">تحديث المسودات</button></div>
 </section>
 
-<section id="studio" class="page">
+<section id="studio" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="studio">جارٍ تحميل الأدوات…</div></div>
 <div class="card"><h1>🎨 استوديو التصميم</h1><p id="designState" class="small">جارٍ فحص الحالة…</p>
 <select id="designTpl" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"></select>
 <input id="designTitle" placeholder="العنوان الرئيسي">
@@ -96,7 +101,7 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <label class="small"><input type="checkbox" id="videoMusic" checked style="width:auto"> موسيقى نغمية هادئة في المعاينة</label>
 <button onclick="makeVideo()">إنشاء السكربت والترجمة والمعاينة</button><div id="videoOut"></div></div>
 </section>
-<section id="code" class="page"><div class="card"><h1>💻 بيئة البرمجة</h1><p id="codeState" class="small">جارٍ فحص الحالة…</p>
+<section id="code" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="code">جارٍ تحميل الأدوات…</div></div><div class="card"><h1>💻 بيئة البرمجة</h1><p id="codeState" class="small">جارٍ فحص الحالة…</p>
 <input id="projName" placeholder="اسم مشروع جديد">
 <select id="projTpl" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"><option value="python">Python + اختبار</option><option value="js">JavaScript + اختبار</option></select>
 <button onclick="createProject()">إنشاء مشروع</button>
@@ -112,7 +117,7 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <button class="alt" onclick="gitOp('commit')">Git: حفظ نسخة (بموافقتي)</button>
 <button class="alt" onclick="gitOp('push')">Git: دفع (بموافقتي)</button>
 <div id="codeOut"></div></div></section>
-<section id="work" class="page"><div class="card"><h1>🧭 بيئة العمل</h1><div id="workOut">جارٍ التحميل…</div>
+<section id="work" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="work">جارٍ تحميل الأدوات…</div></div><div class="card"><h1>🧭 بيئة العمل</h1><div id="workOut">جارٍ التحميل…</div>
 <input id="workSearch" placeholder="ابحث في المهام والرسائل والتعلم والمشاريع">
 <button onclick="searchWork()">بحث</button><div id="workHits"></div></div></section>
 <section id="devices" class="page"><div class="card"><h1>👥 الأجهزة والفريق والصلاحيات</h1>
@@ -126,7 +131,9 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <div class="card"><h2>🔗 فلاتر واختصارات تواصل</h2><input id="shortcutLabel" placeholder="اسم الاختصار، مثال: واتساب"><input id="shortcutUrl" placeholder="https://...">
 <button onclick="addShortcut()">إضافة اختصار للجهاز المتصفح</button><div id="shortcutOut"></div></div>
 <div class="card"><h2>سجل القائد</h2><div id="leaderLog"></div></div></section>
-<section id="marketing" class="page">
+<section id="marketing" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="marketing">جارٍ تحميل الأدوات…</div></div>
+<div class="card"><h2>🚀 سيستم التسويق المتكامل</h2><p class="small">موضوع واحد ← جمهور وهوكات وسكربت وبريف تصميم وفيديو ووصف وA/B وخطة قياس، من واجهة واحدة. لا نشر دون موافقتك.</p>
+<input id="mktSysTopic" placeholder="موضوع الحملة"><button onclick="runMarketingSystem()">ابنِ الحملة</button><div id="mktSysOut"></div></div>
 <div class="card"><h1>📣 فريق التسويق — 20 أداة</h1><p class="small">بحث جمهور ومنافسين، أفكار، سكربت، تصميم، فيديو، صوت، ترجمة، جدولة، نشر بموافقة، تحليل، SEO، هاشتاغ، إعادة تدوير، عروض، CRM، متابعة، تقارير، A/B، أتمتة، أرشفة. حالة حقيقية وموصل مستقبلي لكل أداة، دون خوف من الثقل.</p>
 <select id="mktTool" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"></select>
 <input id="mktPlatform" placeholder="المنصة: تيك توك / يوتيوب / إنستغرام">
@@ -134,7 +141,7 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <button onclick="runMarketing()">تشغيل الأداة</button><div id="mktOut"></div></div>
 <div class="card"><h2>أدوات الفريق وحالتها</h2><div id="mktList">جارٍ التحميل…</div></div>
 <div class="card"><h2>سجل فريق التسويق</h2><div id="mktRuns"></div></div></section>
-<section id="connectors" class="page">
+<section id="connectors" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="connectors">جارٍ تحميل الأدوات…</div></div>
 <div class="card"><h1>🔌 الموصلات والأدوات المجانية</h1><p>حالة حقيقية وحدود وترخيص لكل أداة، واختبار اتصال فعلي. المفاتيح في البيئة فقط، ولا اتصال يُدّعى قبل نجاح الاختبار.</p><div id="connList">جارٍ التحميل…</div></div>
 <div class="card"><h2>▶️ مشاهدة تيك توك ويوتيوب داخل نعناع</h2>
 <p class="small">سجل دخولك بنفسك في الصفحة الرسمية؛ الجلسة تحفظ في ملف متصفح هذا الجهاز فقط، لا كلمات مرور هنا. تقليل الإعلانات بطرق مشروعة فقط: اشتراك رسمي خالٍ من الإعلانات إن اخترته، تخطي/كتم عندما تتيح المنصة، وإعدادات خصوصية المتصفح. لا نلغي إعلانات التطبيقات الرسمية ولا نتجاوز حماية المنصات.</p>
@@ -591,4 +598,28 @@ async function submitAiVideo(){try{let d=await api('/api/aivideo',{method:'POST'
 async function connectCanva(){try{let d=await api('/api/canva/connect',{method:'POST',body:'{}'});if(d.url)location.href=d.url;else canvaState.textContent=d.detail}catch(e){canvaState.textContent=e.message}}
 async function browserTask(){try{let d=await api('/api/browser/task',{method:'POST',body:JSON.stringify({url:browserUrl.value,goal:browserGoal.value,confirm:true})});browserMsg.textContent=d.detail+' '+(d.result||'').slice(0,500);loadConnectors()}catch(e){browserMsg.textContent=e.message}}
 async function addConnector(){try{let d=await api('/api/connectors/add',{method:'POST',body:JSON.stringify({id:newConnId.value,name:newConnName.value,env:newConnEnv.value?[newConnEnv.value]:[],test_url:newConnTest.value,confirm:true})});newConnMsg.textContent=d.detail;loadConnectors()}catch(e){newConnMsg.textContent=e.message}}
+
+async function loadToolbox(){try{let d=await api('/api/toolbox');
+ document.querySelectorAll('.toolbox-slot').forEach(slot=>{let sec=slot.dataset.section;
+  let tools=d.tools.filter(t=>t.section===sec);
+  slot.innerHTML=tools.length?tools.map(t=>'<div class="row"><span><b>'+esc(t.name)+'</b><br><span class="small">'+esc(t.what)+'<br>'+esc(t.state)+' · '+esc(t.source)+'</span></span>'+
+   (t.url?'<a href="'+esc(t.url)+'" target="_blank" rel="noopener"><button class="alt">فتح رسمي</button></a>':'<button class="alt" onclick="toolboxRun(\''+t.id+'\')">تشغيل</button>')+'</div>').join(''):'لا أدوات في هذا القسم بعد.'});
+}catch(e){document.querySelectorAll('.toolbox-slot').forEach(x=>x.textContent='تعذر تحميل الأدوات.')}}
+async function toolboxRun(id){let goal=(document.getElementById('orchGoal')||{}).value||'';
+ let map={'model-router':['/api/toolbox/router','GET'],'security-scan':['/api/toolbox/scan','POST',{code:goal}],
+ 'project-memory':['/api/toolbox/memory','POST',{action:'list'}],'skill-suggester':['/api/toolbox/suggest','POST',{task:goal}],
+ 'orchestrator':['/api/toolbox/orchestrate','POST',{goal:goal}],'doc-to-markdown':['/api/toolbox/convert','POST',{text:goal}],
+ 'context-compress':['/api/toolbox/compress','POST',{text:goal}],'always-with-you':['/api/toolbox/companion','GET'],'marketing-system':['/api/toolbox/marketing-system','POST',{topic:goal}],'blender-3d':['/api/toolbox/blender','POST',{prompt:goal}]};
+ let m=map[id]; if(!m)return; let d=m[1]==='GET'?await api(m[0]):await api(m[0],{method:'POST',body:JSON.stringify(m[2])});
+ let out=document.getElementById('orchOut'); if(out)out.innerHTML='<div class="output"><pre>'+esc(JSON.stringify(d,null,1))+'</pre></div>'; show('brain')}
+async function runOrchestrate(){let d=await api('/api/toolbox/orchestrate',{method:'POST',body:JSON.stringify({goal:orchGoal.value})});
+ orchOut.innerHTML='<div class="output"><pre>'+esc(d.final||JSON.stringify(d))+'</pre></div>'}
+async function saveCompanion(){let d=await api('/api/toolbox/companion',{method:'POST',body:JSON.stringify({action:'save',instructions:companionIns.value})});
+ companionOut.innerHTML='<p>'+esc(d.detail)+'</p>'}
+async function loadCompanion(){let d=await api('/api/toolbox/companion');companionIns.value=d.profile.instructions||'';
+ companionOut.innerHTML='<div class="output"><pre>'+esc(d.detail+'\nملخص الذاكرة:\n'+(d.memory_summary.join('\n')||'لا ذاكرة بعد.'))+'</pre></div>'}
+
+async function runMarketingSystem(){let d=await api('/api/toolbox/marketing-system',{method:'POST',body:JSON.stringify({topic:mktSysTopic.value,platform:mktPlatform.value||'تيك توك'})});
+ mktSysOut.innerHTML='<div class="output"><pre>'+esc(JSON.stringify(d,null,1))+'</pre></div>'}
+loadToolbox();
 </script></html>

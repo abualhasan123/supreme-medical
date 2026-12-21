@@ -12,6 +12,7 @@ import vault
 import marketing_team
 import watch_sessions
 import power_tools
+import toolbox
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -224,6 +225,10 @@ def direct_chat(c,dev,msg,confirm):
         if res.get("error")=="approval_required":
             return out("هذا أمر حساس: "+res.get("detail","")+" اضغط «موافق ونفّذ» في الدردشة.","phone","الجوال",True)
         return out(("✅ نُفذ: " if res.get("ok") else "تعذر: ")+str(res.get("detail") or res.get("error") or res),"phone","الجوال")
+    if low.startswith(("نسّق ","نسق ","استخدم كل الأدوات","دائما معك","دائمًا معك")):
+        goal=t.split(":",1)[-1].strip() or t
+        res=toolbox.orchestrate(DATA,goal)
+        return out(res["final"],"brain","منسّق الأدوات")
     if any(w in low for w in ("تصميم","صمم","إعلان")):
         res=studio.make_design({"title":t[:80],"subtitle":"مكتب آفاق الإنجاز العقاري","footer":"🌿 بصمة نعناع"},UPLOADS)
         return out("✅ صممت لك مباشرة. "+str(res.get("detail") or res.get("file") or ""),"studio","الاستوديو")
@@ -390,6 +395,10 @@ class H(BaseHTTPRequestHandler):
                 "honesty":"20 أداة تسويق بحالة حقيقية؛ النشر/الجدولة مسودة حتى موصل رسمي مختبر وموافقتك."})
         if p=="/api/watch":
             return self.send_json(watch_sessions.status(DATA))
+        if p=="/api/toolbox": return self.send_json(toolbox.catalog())
+        if p=="/api/toolbox/router": return self.send_json(toolbox.model_router())
+        if p=="/api/toolbox/memory": return self.send_json(toolbox.project_memory(DATA,"list",q.get("project",[""])[0],"",q.get("q",[""])[0]))
+        if p=="/api/toolbox/companion": return self.send_json(toolbox.companion_profile(DATA))
         if p=="/api/power/status":
             return self.send_json(power_tools.power_status())
         if p=="/api/connectors":
@@ -837,6 +846,25 @@ class H(BaseHTTPRequestHandler):
                 devlog(c,"tool_install",f"{row['name']}: {res['detail']}"); c.commit()
                 return self.send_json({"ok":res["ok"],"status":st,"detail":res["detail"]})
             return self.send_json({"error":"bad_action"},400)
+        if p.startswith("/api/toolbox/"):
+            act=p.rsplit("/",1)[-1]
+            if act=="suggest": out=toolbox.suggest_tools(data.get("task",""))
+            elif act=="orchestrate": out=toolbox.orchestrate(DATA,data.get("goal",""),data.get("code",""),data.get("project",""))
+            elif act=="scan":
+                proj=str(data.get("project","")); pd=None
+                if proj:
+                    cand=(DATA/"workspace"/"projects"/proj).resolve()
+                    if str(cand).startswith(str((DATA/"workspace"/"projects").resolve())): pd=cand
+                out=toolbox.security_scan(data.get("code",""),pd)
+            elif act=="memory": out=toolbox.project_memory(DATA,data.get("action","list"),data.get("project",""),data.get("note",""),data.get("q",""),data.get("id",""))
+            elif act=="convert": out=toolbox.doc_to_markdown(data.get("text",""),data.get("kind","auto"))
+            elif act=="compress": out=toolbox.context_compress(data.get("text",""))
+            elif act=="marketing-system": out=toolbox.marketing_system(data.get("topic",""),data.get("platform","تيك توك"),data.get("audience",""))
+            elif act=="blender": out=toolbox.blender_scene(DATA,data.get("prompt",""),data.get("shape","cube"),data.get("color","green"),bool(data.get("animate",True)))
+            elif act=="companion": out=toolbox.companion_profile(DATA,data.get("action","get"),data.get("instructions"))
+            else: out={"ok":False,"error":"not_found"}
+            devlog(c,"toolbox:"+act,str(data.get("goal") or data.get("task") or "")[:120]); c.commit()
+            return self.send_json(out,200 if out.get("ok") else 400)
         if p=="/api/marketing/run":
             out=marketing_team.run(c,str(data.get("tool","")),data.get("topic",""),data.get("platform",""),bool(data.get("confirm")))
             devlog(c,"marketing",str(data.get("tool",""))[:80]); c.commit()
