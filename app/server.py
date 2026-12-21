@@ -13,6 +13,7 @@ import marketing_team
 import watch_sessions
 import power_tools
 import toolbox
+import prospect_preview
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -396,6 +397,8 @@ class H(BaseHTTPRequestHandler):
         if p=="/api/watch":
             return self.send_json(watch_sessions.status(DATA))
         if p=="/api/toolbox": return self.send_json(toolbox.catalog())
+        if p=="/api/prospect/status": return self.send_json(prospect_preview.status(DATA))
+        if p=="/api/prospect/report": return self.send_json(prospect_preview.daily_report(DATA,force=q.get("force",[""])[0]=="1"))
         if p=="/api/toolbox/router": return self.send_json(toolbox.model_router())
         if p=="/api/toolbox/memory": return self.send_json(toolbox.project_memory(DATA,"list",q.get("project",[""])[0],"",q.get("q",[""])[0]))
         if p=="/api/toolbox/companion": return self.send_json(toolbox.companion_profile(DATA))
@@ -868,6 +871,19 @@ class H(BaseHTTPRequestHandler):
             else: out={"ok":False,"error":"not_found"}
             devlog(c,"toolbox:"+act,str(data.get("goal") or data.get("task") or "")[:120]); c.commit()
             return self.send_json(out,200 if out.get("ok") else 400)
+        if p.startswith("/api/prospect/"):
+            act=p.rsplit("/",1)[-1]
+            if act=="add": out=prospect_preview.create_prospect(DATA,data)
+            elif act=="run": out=prospect_preview.run_due_jobs(DATA)
+            elif act=="pause": out=prospect_preview.set_paused(DATA,True)
+            elif act=="resume": out=prospect_preview.set_paused(DATA,False)
+            elif act=="approve-send":
+                if not data.get("confirm"): return self.send_json({"error":"approval_required","detail":"اعتماد الإرسال يحتاج موافقتك الصريحة"},403)
+                out=prospect_preview.approve_send(DATA,str(data.get("id","")))
+            elif act=="report": out=prospect_preview.daily_report(DATA,force=True)
+            else: out={"ok":False,"error":"not_found"}
+            devlog(c,"prospect:"+act,str(data.get("name") or data.get("id") or "")[:100]); c.commit()
+            return self.send_json(out,200 if out.get("ok") else 400)
         if p=="/api/marketing/run":
             out=marketing_team.run(c,str(data.get("tool","")),data.get("topic",""),data.get("platform",""),bool(data.get("confirm")))
             devlog(c,"marketing",str(data.get("tool",""))[:80]); c.commit()
@@ -979,6 +995,6 @@ class H(BaseHTTPRequestHandler):
         self.send_json({"error":"not_found"},404)
 
 if __name__=="__main__":
-    db().close(); port=int(os.environ.get("PORT","8765")); host=os.environ.get("HOST","0.0.0.0")
+    db().close(); prospect_preview.start_worker(DATA); port=int(os.environ.get("PORT","8765")); host=os.environ.get("HOST","0.0.0.0")
     print(f"Naanaa running http://{host}:{port} data={DATA}",flush=True)
     ThreadingHTTPServer((host,port),H).serve_forever()

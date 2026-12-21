@@ -128,12 +128,30 @@ body.green{filter:hue-rotate(35deg) saturate(1.15)}body.gold{filter:none}
 <input id="browseDevice" placeholder="معرف الجهاز (يُملأ بزر تصفح)"><input id="browseQ" placeholder="فلتر بحث">
 <select id="browseKind" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff"><option value="">الكل</option><option value="photo">صور</option><option value="video">فيديو</option><option value="media">معرض/ميديا</option><option value="call">مكالمات</option><option value="notification">إشعارات</option><option value="whatsapp">واتساب الظاهر</option><option value="file">ملفات</option></select>
 <button onclick="browseDeviceContent()">تصفح</button><div id="browseOut"></div></div>
+<div class="card"><h2>📲 تثبيت نعناع كتطبيق على جهازك</h2>
+<p class="small">نافذة خاصة واختصارات (معاينة عميل/مهام/وارد/استوديو) وإشعارات بإذنك — مثل فكرة Install as app. التثبيت من متصفحك أنت؛ لا أثبّت شيئًا على جهازك دون ضغطك.</p>
+<p id="appInstallState" class="small">جارٍ فحص حالة التثبيت…</p>
+<button onclick="installBtn.click()">تثبيت التطبيق الآن</button>
+<button class="alt" onclick="enableNotifications()">تفعيل الإشعارات بإذني</button>
+<button class="alt" onclick="testNotification()">إشعار تجريبي</button>
+<p class="small">آيفون: Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية. أندرويد/Windows: زر التثبيت أو قائمة المتصفح ← تثبيت التطبيق. الإشعارات المحلية تعمل بإذنك؛ إشعارات Push من الخادم تحتاج خادمًا دائمًا بمفاتيح VAPID ولم تُفعّل بعد.</p></div>
 <div class="card"><h2>🔗 فلاتر واختصارات تواصل</h2><input id="shortcutLabel" placeholder="اسم الاختصار، مثال: واتساب"><input id="shortcutUrl" placeholder="https://...">
 <button onclick="addShortcut()">إضافة اختصار للجهاز المتصفح</button><div id="shortcutOut"></div></div>
 <div class="card"><h2>سجل القائد</h2><div id="leaderLog"></div></div></section>
 <section id="marketing" class="page"><div class="card"><h2>🧰 أدوات هذا القسم</h2><div class="toolbox-slot" data-section="marketing">جارٍ تحميل الأدوات…</div></div>
 <div class="card"><h2>🚀 سيستم التسويق المتكامل</h2><p class="small">موضوع واحد ← جمهور وهوكات وسكربت وبريف تصميم وفيديو ووصف وA/B وخطة قياس، من واجهة واحدة. لا نشر دون موافقتك.</p>
 <input id="mktSysTopic" placeholder="موضوع الحملة"><button onclick="runMarketingSystem()">ابنِ الحملة</button><div id="mktSysOut"></div></div>
+<div class="card"><h2>🌐 معاينة موقع العميل — عامل 24 ساعة وتقرير يومي</h2>
+<p class="small">ورّي العميل كيف يتطور موقعه قبل عرض خدمتك: أضف شركة محلية حقيقية، ونعناع يبني معاينتها وعرضها وحزمة Prompts ويعمل على القائمة 24 ساعة ما دام الخادم يعمل، مع تقرير يومي. لا إرسال/نشر/دفع دون موافقتك.</p>
+<input id="prosName" placeholder="اسم الشركة/النشاط *"><input id="prosType" placeholder="نوع النشاط: مطعم/عيادة/مقاولات…">
+<input id="prosCity" placeholder="المدينة"><input id="prosSite" placeholder="الموقع الحالي إن وجد">
+<input id="prosPhone" placeholder="رقم تواصل النشاط إن كان معروفًا"><textarea id="prosServices" placeholder="خدمات حقيقية مفصولة بفواصل — لا تُخترع"></textarea>
+<button onclick="addProspect()">أضف وابنِ المعاينة</button>
+<button class="alt" onclick="loadProspect()">حالة العامل 24 ساعة</button>
+<button class="alt" onclick="prospectReport()">التقرير اليومي الآن</button>
+<button class="alt" onclick="prospectPause(true)">إيقاف العامل</button>
+<button class="alt" onclick="prospectPause(false)">استئناف العامل</button>
+<div id="prosOut"></div></div>
 <div class="card"><h1>📣 فريق التسويق — 20 أداة</h1><p class="small">بحث جمهور ومنافسين، أفكار، سكربت، تصميم، فيديو، صوت، ترجمة، جدولة، نشر بموافقة، تحليل، SEO، هاشتاغ، إعادة تدوير، عروض، CRM، متابعة، تقارير، A/B، أتمتة، أرشفة. حالة حقيقية وموصل مستقبلي لكل أداة، دون خوف من الثقل.</p>
 <select id="mktTool" style="width:100%;padding:14px;border-radius:16px;margin:8px 0;background:rgba(0,0,0,.42);color:#fff;font-size:17px"></select>
 <input id="mktPlatform" placeholder="المنصة: تيك توك / يوتيوب / إنستغرام">
@@ -563,6 +581,33 @@ async function runExt(id){try{let d=await api('/api/extensions/run',{method:'POS
 async function deleteExt(id){try{await api('/api/extensions/delete',{method:'POST',body:JSON.stringify({id})});loadExt()}catch(e){extMsg.textContent=e.message}}
 
 
+
+async function addProspect(){try{let d=await api('/api/prospect/add',{method:'POST',body:JSON.stringify({name:prosName.value,business_type:prosType.value,city:prosCity.value,current_site:prosSite.value,phone:prosPhone.value,services:prosServices.value})});
+prosOut.innerHTML='<p>'+esc(d.detail)+'</p>'+prospectHtml(d.prospect)}catch(e){prosOut.textContent='تعذر: '+e.message}}
+function prospectHtml(p){if(!p)return'';return '<div class="output"><b>'+esc(p.name)+'</b> <span class="pill">'+esc(p.status)+'</span>'
++(p.gaps?'<p class="small">الفجوات: '+p.gaps.map(esc).join('؛ ')+'</p>':'')
++(p.offer?'<pre>'+esc(p.offer)+'</pre>':'')
++(p.preview_path?'<p class="small">ملف المعاينة على الخادم: '+esc(p.preview_path)+'</p>':'')
++(p.status==='preview_ready'?'<button onclick="approveProspect(\''+p.id+'\')">✅ أعتمد إرسالها للعميل</button>':'')+'</div>'}
+async function approveProspect(id){let d=await api('/api/prospect/approve-send',{method:'POST',body:JSON.stringify({id:id,confirm:true})});prosOut.innerHTML='<p>'+esc(d.detail)+'</p>'+prospectHtml(d.prospect)}
+async function loadProspect(){try{let d=await api('/api/prospect/status');
+prosOut.innerHTML='<p>العامل: '+(d.worker_alive?'يعمل':'غير مشغّل في هذه العملية')+(d.paused?' (موقوف بأمرك)':'')+' • عملاء: '+d.counts.prospects+' • معاينات جاهزة: '+d.counts.ready+' • مهام معلقة: '+d.counts.pending_jobs+'</p><p class="small">'+esc(d.honesty)+'</p>'+d.prospects.map(prospectHtml).join('')}catch(e){prosOut.textContent='تعذر: '+e.message}}
+async function prospectReport(){let d=await api('/api/prospect/report',{method:'POST',body:'{}'});prosOut.innerHTML='<pre style="white-space:pre-wrap">'+esc(d.report)+'</pre>'}
+async function prospectPause(p){await api('/api/prospect/'+(p?'pause':'resume'),{method:'POST',body:'{}'});loadProspect()}
+
+function appInstallState(){let el=document.getElementById('appInstallState');if(!el)return;
+ let standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ el.textContent=standalone?'✅ نعناع يعمل الآن كتطبيق مثبت بنافذته الخاصة.':'يعمل الآن في المتصفح — اضغط «تثبيت التطبيق الآن» ليصبح تطبيقًا بنافذته واختصاراته.'
+ +(('Notification' in window)?' الإشعارات: '+({granted:'مفعّلة',denied:'مرفوضة من إعدادات الجهاز',default:'لم تُطلب بعد'}[Notification.permission]||Notification.permission):' الإشعارات غير مدعومة في هذا المتصفح.')}
+async function enableNotifications(){if(!('Notification' in window)){alert('الإشعارات غير مدعومة في هذا المتصفح');return}
+ let p=await Notification.requestPermission();appInstallState();
+ if(p==='granted')testNotification()}
+async function testNotification(){if(!('Notification' in window)||Notification.permission!=='granted'){alert('فعّل الإشعارات أولًا بإذنك');return}
+ let reg=await navigator.serviceWorker.ready;
+ reg.active&&reg.active.postMessage({type:'SHOW_NOTIFICATION',title:'نعناع 🌿',body:'الإشعارات تعمل. تقريرك اليومي ومعاينات العملاء تصلك هنا بإذنك.',url:'/?page=marketing'})}
+addEventListener('appinstalled',()=>{installMsg.textContent='✅ تم تثبيت نعناع كتطبيق على جهازك.';appInstallState()});
+(function(){let pg=new URLSearchParams(location.search).get('page');
+ if(pg&&document.getElementById(pg))setTimeout(()=>show(pg),300);appInstallState()})();
 async function loadMarketing(){try{let d=await api('/api/marketing');
 mktTool.innerHTML=d.tools.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' — '+esc(x.task)+'</option>').join('');
 mktList.innerHTML=d.tools.map((x,i)=>'<div class="row"><span><b>'+(i+1)+'. '+esc(x.name)+'</b><br><span class="small">'+esc(x.task)+' | '+esc(x.state)+' | مستقبلًا: '+esc(x.future_connector)+'</span></span></div>').join('');
@@ -609,7 +654,7 @@ async function toolboxRun(id){let goal=(document.getElementById('orchGoal')||{})
  let map={'model-router':['/api/toolbox/router','GET'],'security-scan':['/api/toolbox/scan','POST',{code:goal}],
  'project-memory':['/api/toolbox/memory','POST',{action:'list'}],'skill-suggester':['/api/toolbox/suggest','POST',{task:goal}],
  'orchestrator':['/api/toolbox/orchestrate','POST',{goal:goal}],'doc-to-markdown':['/api/toolbox/convert','POST',{text:goal}],
- 'context-compress':['/api/toolbox/compress','POST',{text:goal}],'always-with-you':['/api/toolbox/companion','GET'],'marketing-system':['/api/toolbox/marketing-system','POST',{topic:goal}],'blender-3d':['/api/toolbox/blender','POST',{prompt:goal}],'reel-team':['/api/toolbox/reel-team','POST',{topic:goal}],'web-extract':['/api/toolbox/extract','POST',{url:goal,confirm:true}],'analytics':['/api/toolbox/analytics','POST',{action:'summary'}]};
+ 'context-compress':['/api/toolbox/compress','POST',{text:goal}],'always-with-you':['/api/toolbox/companion','GET'],'marketing-system':['/api/toolbox/marketing-system','POST',{topic:goal}],'blender-3d':['/api/toolbox/blender','POST',{prompt:goal}],'reel-team':['/api/toolbox/reel-team','POST',{topic:goal}],'web-extract':['/api/toolbox/extract','POST',{url:goal,confirm:true}],'prospect-preview-24h':['/api/prospect/status','GET'],'analytics':['/api/toolbox/analytics','POST',{action:'summary'}]};
  let m=map[id]; if(!m)return; let d=m[1]==='GET'?await api(m[0]):await api(m[0],{method:'POST',body:JSON.stringify(m[2])});
  let out=document.getElementById('orchOut'); if(out)out.innerHTML='<div class="output"><pre>'+esc(JSON.stringify(d,null,1))+'</pre></div>'; show('brain')}
 async function runOrchestrate(){let d=await api('/api/toolbox/orchestrate',{method:'POST',body:JSON.stringify({goal:orchGoal.value})});
