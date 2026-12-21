@@ -6,7 +6,7 @@
 الفيديو الثاني: ١٥ أداة مجانية من Google — اختصارات رسمية داخل أقسامها؛
 لا تُدّعى متصلة قبل تسجيل أبو الحسن بنفسه، وبعضها مقيد جغرافيًا/تجريبي.
 """
-import csv, hashlib, io, json, os, re, time, uuid
+import csv, hashlib, io, json, os, re, shutil, time, urllib.request, uuid
 from pathlib import Path
 
 SECTIONS = {"brain":"🧠 النواة","studio":"🎨 الاستوديو","code":"💻 البرمجة",
@@ -35,7 +35,19 @@ GOOGLE15 = [
  _g("gemini-code-assist","Muse","code","مساعد برمجة داخل بيئات التطوير","https://codeassist.google/"),
 ]
 
+OPEN_SOURCE5 = [
+ {"id":"yt-dlp","name":"yt-dlp","section":"studio","kind":"official_shortcut","what":"تحميل الوسائط المسموح لك بتنزيلها ومعالجتها محليًا","url":"https://github.com/yt-dlp/yt-dlp","state":"مثبت ضمن حزم نعناع؛ الاستخدام للمحتوى المسموح فقط","source":"فيديو ٥ أدوات مفتوحة المصدر"},
+ {"id":"libreoffice","name":"LibreOffice","section":"work","kind":"official_shortcut","what":"مستندات وجداول وعروض مجانية مفتوحة المصدر","url":"https://www.libreoffice.org/download/download-libreoffice/","state":"اختصار رسمي؛ التثبيت على Windows مرة واحدة","source":"فيديو ٥ أدوات مفتوحة المصدر"},
+ {"id":"obs-studio","name":"OBS Studio","section":"studio","kind":"official_shortcut","what":"تسجيل الشاشة والبث والمشاهد","url":"https://obsproject.com/download","state":"اختصار رسمي؛ التثبيت على Windows مرة واحدة","source":"فيديو ٥ أدوات مفتوحة المصدر"},
+ {"id":"gimp-krita","name":"GIMP وKrita","section":"studio","kind":"official_shortcut","what":"تعديل الصور والرسم الرقمي","url":"https://www.gimp.org/downloads/","state":"اختصار رسمي؛ Krita من krita.org، التثبيت على Windows مرة واحدة","source":"فيديو ٥ أدوات مفتوحة المصدر"},
+]
 LOCAL = [
+ {"id":"moneyprinterturbo","name":"MoneyPrinterTurbo: كلمة ← ريل كامل","section":"studio","kind":"local",
+  "what":"موضوع واحد ← سكربت ولقطات وصوت وترجمة وموسيقى ونسخ طولية/عرضية، ببوابة موافقة أبو الحسن قبل النشر",
+  "state":"حزمة مهمة وخطة تثبيت رسمية جاهزة محليًا؛ التشغيل الكامل يحتاج تثبيت mpt على Windows ومفتاح موديل/لقطات أو Ollama ولقطاتك","source":"فيديو TikTok MoneyPrinterTurbo"},
+ {"id":"jellyfin-server","name":"Jellyfin: سيرفر وسائط نعناع الخاص","section":"studio","kind":"local",
+  "what":"مكتبة أفلام/حلقات/صوتيات/صور خاصة على جهازك، تشغيل على الجوال والتلفزيون والمتصفح، وخطة تشغيل وخادم جاهزة من نعناع",
+  "state":"تكامل وخطة وملف Docker جاهزة محليًا؛ تشغيل السيرفر نفسه على Windows/جهاز دائم مرة واحدة، ولا حساب مركزي ولا اشتراك","source":"فيديو ٥ أدوات مفتوحة المصدر — الأخيرة Jellyfin"},
  {"id":"install-as-app","name":"تثبيت نعناع كتطبيق (Install as app)","section":"connectors","kind":"local",
   "what":"نافذة خاصة واختصارات معاينة عميل/مهام/وارد/استوديو وإشعارات بإذنك على أندرويد وWindows وآيفون",
   "state":"جاهز الآن من زر التثبيت في الواجهة؛ Push من الخادم يحتاج خادمًا دائمًا بمفاتيح VAPID","source":"فيديو TikTok تثبيت التطبيق"},
@@ -66,10 +78,10 @@ LOCAL = [
 ]
 
 def catalog():
-    tools = LOCAL + GOOGLE15
+    tools = LOCAL + GOOGLE15 + OPEN_SOURCE5
     for t in tools: t["section_label"] = SECTIONS[t["section"]]
     return {"tools": tools, "sections": SECTIONS,
-            "counts": {"local_working": len(LOCAL), "google_shortcuts": len(GOOGLE15)},
+            "counts": {"local_working": len(LOCAL), "google_shortcuts": len(GOOGLE15), "open_source_shortcuts": len(OPEN_SOURCE5)},
             "honesty": "المحلي يعمل الآن داخل نعناع. أدوات Google اختصارات رسمية داخل أقسامها، لا متصلة ولا مسجلة حتى تسجل بنفسك؛ بعضها تجريبي/مقيد جغرافيًا وقد يتغير أو يتوقف."}
 
 # ---------- موجّه الموديلات ----------
@@ -196,11 +208,11 @@ KEYWORDS = {
  "whisk":["دمج صور","شخصية","أسلوب"],"flow":["فيديو","مشهد"],
  "prospect-preview-24h":["عميل","معاينة موقع","شركة محلية","24 ساعة","تقرير يومي","عرض خدمة"],"pomelli":["تسويق","هوية","حملة","منشورات"],"notebooklm":["مصادر","بحث","محاضرة","دراسة"],
  "gemini":["بحث","كتابة","سؤال"],"jules":["إصلاح كود","مستودع","github"],
- "antigravity":["برمجة","تطوير تطبيق"],"opal":["أتمتة","سير عمل","تطبيق مصغر"],
+ "antigravity":["برمجة","تطوير تطبيق"],"moneyprinterturbo":["ريل كامل","فيديو تلقائي","moneyprinter","كلمة واحدة فيديو"],"jellyfin-server":["jellyfin","سيرفر وسائط","مكتبة أفلام","مكتبة فيديو","تشغيل على التلفزيون","مكتبتي"],"opal":["أتمتة","سير عمل","تطبيق مصغر"],
  "colab":["تحليل بيانات","python","تجربة"],"ai-studio":["نموذج أولي","gemini api"],
 }
 def suggest_tools(task):
-    t = str(task or "").lower(); by_id = {x["id"]:x for x in LOCAL+GOOGLE15}
+    t = str(task or "").lower(); by_id = {x["id"]:x for x in LOCAL+GOOGLE15+OPEN_SOURCE5}
     hits = []
     for id_, words in KEYWORDS.items():
         score = sum(1 for w in words if w in t)
@@ -416,3 +428,93 @@ def analytics(data_dir, action="summary", event=""):
     for r in rows: counts[r["event"]]=counts.get(r["event"],0)+1
     return {"ok":True,"total":len(rows),"counts":counts,
             "detail":"تحليلات محلية على جهازك فقط؛ لا إرسال لطرف ثالث."}
+
+
+# ---------- Jellyfin: سيرفر وسائط ذاتي ----------
+JELLYFIN_LIBRARIES = [
+ ("حلقات-الأمن-السيبراني","حلقات سلسلة الأمن السيبراني النهائية فقط، منفصلة عن المكتب"),
+ ("فيديوهات-نعناع","مخرجات الاستوديو والريلز المعتمدة"),
+ ("صوتيات-وتسجيلات","تسجيلات صوتية يختارها أبو الحسن"),
+ ("صور-ومراجع","صور ومراجع يختارها أبو الحسن"),
+ ("عائلة-خاص","مكتبة عائلية خاصة بصلاحيات منفصلة"),
+]
+def jellyfin(data_dir, action="plan", confirm=False):
+    """تكامل Jellyfin الحقيقي داخل نعناع: حالة، خطة استغلال، ملف Docker، اختبار سيرفر أبو الحسن.
+    لا يثبت السيرفر ولا يفتح منفذًا ولا يسجل حسابًا؛ الرابط/المفتاح من البيئة فقط ولا يظهران."""
+    url = os.environ.get("NAANAA_JELLYFIN_URL","").strip().rstrip("/")
+    key_set = bool(os.environ.get("NAANAA_JELLYFIN_API_KEY"))
+    installed_here = bool(shutil.which("jellyfin"))
+    out_dir = Path(data_dir)/"uploads"/"jellyfin"; out_dir.mkdir(parents=True, exist_ok=True)
+    compose = """services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: naanaa-jellyfin
+    restart: unless-stopped
+    ports:
+      - "8096:8096"
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - ./media:/media:ro
+"""
+    plan = {
+      "ok": True, "tool": "Jellyfin", "license": "GPL-2.0 (السيرفر)، مجاني دون طبقة مدفوعة أو حساب مركزي",
+      "official": "https://jellyfin.org/downloads/",
+      "installed_on_this_server": installed_here,
+      "configured_url": bool(url), "api_key_configured": key_set,
+      "libraries": [x[1] for x in JELLYFIN_LIBRARIES],
+      "exploit_plan": [
+        "١) شغّل Jellyfin على Windows 11 أو جهاز دائم واحد (لا الجوال): التحويل الثقيل يحتاج GPU/معالجًا قويًا ومساحة؛ الجوال والتلفزيون عميلا تشغيل فقط.",
+        "٢) أنشئ مكتبات منفصلة: حلقات الأمن السيبراني، فيديوهات نعناع، صوتيات، صور، عائلة خاصة — وفصل المكتب عن السلسلة كما هي قاعدتك.",
+        "٣) حسابات بصلاحيات: أنت مدير، الفريق/العائلة مشاهدة مكتبات محددة فقط، ولا حذف من حسابات المشاهدة.",
+        "٤) الوصول من خارج البيت عبر Tailscale فقط، لا فتح منفذ 8096 للإنترنت مباشرة.",
+        "٥) نعناع يجهز المجلدات والتسميات والوصف، ويراقب الحالة من هذا الاختصار؛ النشر الخارجي يبقى بموافقتك.",
+        "٦) نسخ احتياطي لمجلد config قبل أي تحديث كبير، ووسائطك تبقى ملكك على جهازك.",
+      ],
+      "limits": "السيرفر مجاني؛ التكلفة الحقيقية جهاز دائم وكهرباء ومساحة وسرعة رفع. دون GPU قد يتعثر تحويل الفيديو لصيغ لا يدعمها الجهاز. المحتوى يجب أن يكون ملكك أو مسموحًا لك.",
+      "next_step": "ثبّت Jellyfin رسميًا على Windows، أنشئ حساب المدير، ثم ضع NAANAA_JELLYFIN_URL في البيئة واضغط تشغيل للاختبار.",
+    }
+    if action == "plan":
+        (out_dir/"docker-compose.yml").write_text(compose, encoding="utf-8")
+        (out_dir/"خطة-استغلال-جيليفين.md").write_text("# خطة استغلال Jellyfin لنعناع\n\n" + "\n".join("- "+x for x in plan["exploit_plan"]) + "\n\n" + plan["limits"] + "\n", encoding="utf-8")
+        for folder,_ in JELLYFIN_LIBRARIES: (out_dir/"media"/folder).mkdir(parents=True, exist_ok=True)
+        plan["files"] = ["uploads/jellyfin/docker-compose.yml","uploads/jellyfin/خطة-استغلال-جيليفين.md"]
+        plan["detail"] = "جهزت خطة الاستغلال وملف Docker ومجلدات المكتبات محليًا. السيرفر نفسه لم يُثبت هنا؛ يثبت رسميًا على Windows/جهاز دائم مرة واحدة."
+        return plan
+    if action == "test":
+        if not url: return dict(plan, ok=False, detail="لا رابط سيرفر مهيأ بعد. ثبّت Jellyfin على Windows وضع NAANAA_JELLYFIN_URL في البيئة.")
+        if not confirm: return dict(plan, ok=False, needs_confirm=True, detail="اختبار الاتصال بسيرفرك يحتاج تأكيدك.")
+        if not re.match(r"^https?://", url): return dict(plan, ok=False, detail="رابط السيرفر يجب أن يبدأ http أو https.")
+        try:
+            req = urllib.request.Request(url+"/System/Info/Public", headers={"User-Agent":"Naanaa/1.0"})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                info = json.loads(r.read(65536).decode("utf-8","ignore"))
+            return dict(plan, server_name=info.get("ServerName"), version=info.get("Version"),
+                        detail="اتصلت بسيرفر Jellyfin الخاص بك وقرأت اسمه وإصداره فقط.")
+        except Exception as e:
+            return dict(plan, ok=False, detail="تعذر الوصول لسيرفرك: "+type(e).__name__)
+    return dict(plan, ok=False, detail="إجراء غير معروف")
+
+
+# ---------- MoneyPrinterTurbo ----------
+def money_printer(data_dir, topic=""):
+    """حزمة مهمة حقيقية لـMoneyPrinterTurbo دون ادعاء تشغيله قبل تثبيته ومفاتيحه."""
+    topic = str(topic or "").strip() or "موضوع يختاره أبو الحسن"
+    out_dir = Path(data_dir)/"uploads"/"moneyprinterturbo"; out_dir.mkdir(parents=True, exist_ok=True)
+    job = {"topic":topic,"language":"ar","aspect":"9:16","variants":3,
+           "hook_rule":"سؤال صادم في أول ثانية ثم تصعيدان في أول ٥ ثوانٍ",
+           "voice":"Edge TTS مجاني أو صوت أبو الحسن المعتمد؛ لا استنساخ دون موافقة",
+           "footage":"لقطات أبو الحسن أولًا، ثم Pexels/Pixabay بترخيصهما",
+           "approval_gate":"لا نشر قبل موافقة أبو الحسن على النسخة الأخيرة"}
+    (out_dir/"مهمة-ريل.json").write_text(json.dumps(job,ensure_ascii=False,indent=1),encoding="utf-8")
+    installed = bool(shutil.which("mpt"))
+    return {"ok":True,"tool":"MoneyPrinterTurbo","license":"MIT","official":"https://github.com/harry0703/MoneyPrinterTurbo",
+      "installed_here":installed,"job":job,"files":["uploads/moneyprinterturbo/مهمة-ريل.json"],
+      "install_windows":["ثبّت Python 3.11+","pip install mpt","mpt webui ثم افتح http://127.0.0.1:8501"],
+      "needs":"مفتاح موديل سكربت أو Ollama محلي، ومفتاح Pexels/Pixabay المجاني أو لقطاتك؛ Edge TTS مجاني دون مفتاح. لا مفاتيح في الكود/GitHub.",
+      "exploit_plan":["مسودة سريعة لموضوعات السلسلة بثلاث نسخ واختيار الأفضل بعد مراجعة الحقائق والهوك",
+                      "نسخ عرضية لليوتيوب وطولية للريلز من نفس المهمة",
+                      "لقطاتك الحقيقية للعقار بدل ستوك عام، وفصل المكتب عن السلسلة",
+                      "المخرجات النهائية تحفظ في مكتبة Jellyfin بصلاحيات"],
+      "limits":"الأداة مجانية MIT لكن الموديل/الصوت/فيديو AI المدفوع يكلف منفصلًا. السكربت الآلي قد يخطئ ولقطات الستوك قد لا تطابق الكلام؛ مراجعتك قبل النشر إلزامية.",
+      "detail":("mpt مثبت هنا." if installed else "جهزت حزمة المهمة؛ mpt غير مثبت هنا بعد، يثبت على Windows مرة واحدة بالمفاتيح في بيئته.")}
